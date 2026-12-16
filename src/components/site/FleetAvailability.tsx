@@ -112,6 +112,17 @@ export function FleetAvailability() {
                       {money(vehicle.hourly_rate)} / hour
                     </p>
                   )}
+                  {vehicle.status !== "maintenance" && vehicle.status !== "unavailable" && (
+                    <Link
+                      to="/services/$slug"
+                      params={{ slug: "car-hire" }}
+                      search={{ vehicle: vehicle.id }}
+                      hash="book"
+                      className="inline-flex h-11 items-center text-sm font-semibold underline-offset-2 hover:underline"
+                    >
+                      Book this vehicle
+                    </Link>
+                  )}
                 </div>
               </article>
             );
@@ -120,7 +131,7 @@ export function FleetAvailability() {
       )}
 
       <Button asChild variant="gold" className="mt-6">
-        <Link to="/auth">Request this fleet</Link>
+        <a href="#book">Book a vehicle</a>
       </Button>
     </div>
   );

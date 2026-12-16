@@ -811,6 +811,34 @@ export type Database = {
         }[]
       }
       ensure_designated_super_admin: { Args: never; Returns: boolean }
+      quote_customer_booking: {
+        Args: {
+          _kind: string
+          _apartment_id?: string
+          _vehicle_id?: string
+          _start?: string
+          _end?: string
+        }
+        Returns: Json
+      }
+      submit_customer_booking: {
+        Args: {
+          _kind: string
+          _airline?: string
+          _airport?: string
+          _apartment_id?: string
+          _destination?: string
+          _end?: string
+          _flight_number?: string
+          _guests?: number
+          _notes?: string
+          _passengers?: number
+          _pickup?: string
+          _start?: string
+          _vehicle_id?: string
+        }
+        Returns: Json
+      }
       grant_designated_super_admin: {
         Args: { _user_id: string }
         Returns: undefined
