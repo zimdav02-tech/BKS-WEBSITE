@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>BKS Investment Group — System Audit Report</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  * { box-sizing: border-box; }
+  html { font-size: 11pt; }
+  body {
+    margin: 0;
+    color: #1a1a1a;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.45;
+  }
+  h1 {
+    font-size: 22pt;
+    line-height: 1.2;
+    margin: 0 0 8px;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 14pt;
+    margin: 22px 0 8px;
+    padding-top: 8px;
+    border-top: 2px solid #111;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 12pt;
+    margin: 14px 0 6px;
+    page-break-after: avoid;
+  }
+  p, li { orphans: 3; widows: 3; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 10px; padding-left: 1.2em; }
+  li { margin: 0 0 4px; }
+  strong { font-weight: 650; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 14px;
+    font-size: 9pt;
+    page-break-inside: auto;
+  }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th, td {
+    border: 1px solid #ccc;
+    padding: 5px 6px;
+    vertical-align: top;
+    text-align: left;
+  }
+  th { background: #111; color: #fff; font-weight: 600; }
+  tbody tr:nth-child(even) td { background: #f6f6f4; }
+  code {
+    font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: #f3f1ea;
+    padding: 0 3px;
+  }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  .banner {
+    border-left: 6px solid #c9a227;
+    padding: 2px 0 8px 12px;
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="banner">
+  <p style="margin:0;font-size:9pt;letter-spacing:0.14em;text-transform:uppercase;color:#666;">BKS Investment Group · Reference document · 16 December 2026</p>
+</div>
+<h1 id="bks-investment-group-system-audit-report">BKS Investment Group — System Audit Report</h1>
+<p><strong>Document type:</strong> Technical reference<br />
+<strong>Product:</strong> BKS Enterprise Core (customer portal, public site, and admin console)<br />
+<strong>Repository state reviewed:</strong> application source and <code>supabase/migrations</code><br />
+<strong>Audit date:</strong> 16 December 2026 (Africa/Lusaka)<br />
+<strong>Status of this document:</strong> Stage 1 reference. No application files, authentication, branding, navigation, database structures, or records were changed in order to produce it.<br />
+<strong>Live data:</strong> Production row counts were not queried. Classifications describe what the code and migrations do, not how many rows are currently stored.</p>
+<p>This report is the reference for later development. Later stages should extend the behaviour described here. They should not replace working authentication, rewrite navigation or colours, or substitute sample records for database rows.</p>
+<hr />
+<h2 id="1-how-to-read-the-classifications">1. How to read the classifications</h2>
+<p>Each capability is one of four states.</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Functional</td>
+<td>A user can complete the action in the interface, and the action reads or writes the real database under the current policies.</td>
+</tr>
+<tr>
+<td>Partial</td>
+<td>Tables, policies, or screens exist, but a required step is missing, unwired, or only available to staff inside another screen.</td>
+</tr>
+<tr>
+<td>Broken</td>
+<td>The screen exists and presents an outcome that is false, links to a route that does not exist, or calls storage that was never created.</td>
+</tr>
+<tr>
+<td>Missing</td>
+<td>The product brief asks for it, and there is no working interface. A table or unused function may already exist.</td>
+</tr>
+</tbody>
+</table>
+<p>Of the 28 capabilities in the register below: <strong>7 functional, 9 partial, 5 broken, 7 missing.</strong></p>
+<hr />
+<h2 id="2-executive-summary">2. Executive summary</h2>
+<p>The application is a TanStack Start site backed by Supabase. It already has a real staff console for apartments, vehicles, and booking administration, plus live Operations and Executive dashboards. Customers can sign in and read their own bookings, itinerary, and airport transfers, and they can send a support message.</p>
+<p>The commercial loop is open. Nothing in the interface inserts a booking, a payment, or a service request. “Book this service”, “New booking”, and the contact form do not create database rows. Admin confirmation sets a booking to approved without a verified payment. The admin home page still shows fixed figures and sample booking rows.</p>
+<p>Two storage buckets named by policy, <code>payment-proofs</code> and <code>customer-documents</code>, are never created. Payment review code exists and is never called from a screen. Customers can, at the database layer, insert a payment that is already approved.</p>
+<p>The next work should tighten payment rules, stop the false admin home and contact success, then add booking and proof-upload forms on the tables that already exist.</p>
+<hr />
+<h2 id="3-system-map">3. System map</h2>
+<h3 id="31-stack">3.1 Stack</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What is in the repository</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI</td>
+<td>React 19, TanStack Router and TanStack Start, TanStack Query, Tailwind 4, Radix UI</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>Supabase client in the browser. Generated types in <code>src/integrations/supabase/types.ts</code> (behind the latest migrations)</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>Supabase email and password, password reset, Google through Lovable cloud auth</td>
+</tr>
+<tr>
+<td>Server</td>
+<td><code>src/server.ts</code> only normalises catastrophic SSR errors. There are no booking or payment API routes and no Supabase Edge Functions</td>
+</tr>
+<tr>
+<td>Realtime</td>
+<td>Postgres changes on bookings, notifications, messages, payments, transfers, booking services, conversations, activity, and service requests</td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-public-routes">3.2 Public routes</h3>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>Marketing home. Hero, reasons, static testimonials, partner names, service cards.</td>
+</tr>
+<tr>
+<td><code>/about</code></td>
+<td>Static story and values.</td>
+</tr>
+<tr>
+<td><code>/services</code></td>
+<td>Nine services from <code>src/data/services.ts</code>.</td>
+</tr>
+<tr>
+<td><code>/services/$slug</code></td>
+<td>Static detail, highlights, and FAQs. “Book this service” goes to <code>/auth</code>. Furnished apartments also render the live catalogue.</td>
+</tr>
+<tr>
+<td><code>/contact</code></td>
+<td>Quote form. Shows a success toast after 700ms and does not persist the message.</td>
+</tr>
+<tr>
+<td><code>/auth</code></td>
+<td>Sign in, register, forgot password, Google.</td>
+</tr>
+<tr>
+<td><code>/reset-password</code></td>
+<td>Sets a new password after the email link.</td>
+</tr>
+</tbody>
+</table>
+<p>There are no Gallery, News, Testimonials, or FAQ routes. Those items exist only as static copy on the home page or inside a service page.</p>
+<h3 id="33-customer-portal">3.3 Customer portal</h3>
+<p>Parent route <code>/_authenticated</code> requires a Supabase user. Staff who open <code>/auth</code> are sent to <code>/admin</code>. Everyone else is sent to <code>/portal</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/portal</code></td>
+<td>Live counts and the next trip from the signed-in user’s rows. Links to <code>/portal/payments</code> and <code>/portal/notifications</code>, which are not routes.</td>
+</tr>
+<tr>
+<td><code>/portal/bookings</code></td>
+<td>Searchable list of the user’s bookings. Read only.</td>
+</tr>
+<tr>
+<td><code>/portal/itinerary</code></td>
+<td>Timeline built from booking services.</td>
+</tr>
+<tr>
+<td><code>/portal/transfers</code></td>
+<td>Airport transfers with stage timeline, driver, and vehicle. Read only.</td>
+</tr>
+<tr>
+<td><code>/portal/support</code></td>
+<td>One support conversation. Text messages work over realtime. File attachments upload to a bucket that migrations do not create.</td>
+</tr>
+</tbody>
+</table>
+<p>Not present as routes: payments, invoices, notifications, profile, settings, saved services, documents, reviews, requests.</p>
+<h3 id="34-admin-console">3.4 Admin console</h3>
+<p><code>/admin</code> requires a staff role (<code>super_admin</code>, <code>admin</code>, <code>manager</code>, <code>support</code>, <code>finance</code>, or <code>operations</code>). The shell signs the user out after 15 minutes of inactivity.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/admin</code></td>
+<td>Command centre with <strong>fixed</strong> KPI text and sample rows. Not a live query.</td>
+</tr>
+<tr>
+<td><code>/admin/operations</code></td>
+<td>Live operations centre from bookings, payments, requests, transfers, and vehicles.</td>
+</tr>
+<tr>
+<td><code>/admin/executive</code></td>
+<td>Period revenue and activity from the same live tables.</td>
+</tr>
+<tr>
+<td><code>/admin/bookings</code></td>
+<td>Review, confirm, reject, cancel, reschedule, assign property or vehicle, set a driver name, add an internal note.</td>
+</tr>
+<tr>
+<td><code>/admin/apartments</code></td>
+<td>Inventory, images, rates, holds, blackouts, availability.</td>
+</tr>
+<tr>
+<td><code>/admin/vehicles</code></td>
+<td>Fleet profile, images, maintenance, assignments, computed status.</td>
+</tr>
+<tr>
+<td><code>/admin/$module</code></td>
+<td>Shell for every other sidebar item. “New record” and “Refresh data” toast success and write nothing.</td>
+</tr>
+</tbody>
+</table>
+<p>Sidebar items that hit the shell: Airport Transfers, Calendar, Real Estate, Construction, Cargo &amp; Logistics, BKS Get Cash, Customers, Payments, Support Centre, Employees, Reports &amp; Analytics, Website CMS, Notifications, Audit Logs, Settings.</p>
+<p>The global admin search box has no query.</p>
+<hr />
+<h2 id="4-capability-register">4. Capability register</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Area</th>
+<th>Capability</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Public site</td>
+<td>Home, About, services catalogue and service pages</td>
+<td>Functional</td>
+<td>Static routes and <code>src/data/services.ts</code>. Prices and FAQs are in code, not a CMS.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Public site</td>
+<td>Live furnished-apartment catalogue</td>
+<td>Functional</td>
+<td><code>LiveApartments</code> reads <code>apartments</code> and <code>apartment_day_status</code>. The section stays hidden until real rows exist.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Public site</td>
+<td>Live fleet on Car Hire</td>
+<td>Broken</td>
+<td><code>FleetAvailability</code> reads vehicles. The car-hire service page never mounts it.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Public site</td>
+<td>Contact and quote capture</td>
+<td>Broken</td>
+<td>The form waits 700ms, toasts “Message sent”, and resets. No insert into <code>service_requests</code>.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Authentication</td>
+<td>Customer sign-in, registration, reset, Google</td>
+<td>Functional</td>
+<td><code>src/routes/auth.tsx</code> and <code>src/routes/reset-password.tsx</code>.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Authentication</td>
+<td>Staff gate and designated super admin</td>
+<td>Functional</td>
+<td><code>loadMyStaffAccess</code> calls <code>ensure_designated_super_admin</code>, then reads <code>user_roles</code>.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Authentication</td>
+<td>Role-scoped admin powers</td>
+<td>Partial</td>
+<td>Nine roles exist. <code>is_staff()</code> treats five operational roles as identical. Driver and housekeeping have no workspace.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Bookings</td>
+<td>Customer booking submission</td>
+<td>Missing</td>
+<td>No <code>.insert</code> into <code>bookings</code> anywhere in <code>src</code>. Book actions link to <code>/auth</code> or a marketing page.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Bookings</td>
+<td>One reference across several services</td>
+<td>Missing</td>
+<td><code>booking_services.kind</code> can hold apartment, vehicle, transfer, tour, cargo, logistics, get cash, construction, and property. No form creates that bundle.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Bookings</td>
+<td>Admin review, assign, reschedule, notes</td>
+<td>Partial</td>
+<td><code>BookingsDashboard</code> performs those actions. Confirm sets <code>approved</code> before any payment. Assignment does not advance <code>driver_assigned</code> or <code>apartment_ready</code>.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Inventory</td>
+<td>Apartment inventory, images, blackouts, overlap rules</td>
+<td>Functional</td>
+<td><code>ApartmentsDashboard</code>, <code>is_apartment_available</code>, and <code>booking_services_no_overlap</code>.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Inventory</td>
+<td>Fleet profile, maintenance, and live status</td>
+<td>Functional</td>
+<td><code>VehicleDashboard</code>, <code>vehicle_maintenance</code>, and <code>compute_vehicle_status</code>.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Transfers</td>
+<td>Customer transfer tracking</td>
+<td>Partial</td>
+<td>Portal lists <code>airport_transfers</code>. Customers cannot insert a transfer. RLS allows staff writes only.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Transfers</td>
+<td>Admin transfer workspace</td>
+<td>Partial</td>
+<td>A driver name can be saved on the booking detail. <code>/admin/transfers</code> is the empty shell. Saving a name does not change <code>transfer_stage</code>.</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Payments</td>
+<td>Proof upload by the customer</td>
+<td>Missing</td>
+<td><code>payments.proof_path</code> exists. There is no upload control. Policies name bucket <code>payment-proofs</code>, which is never created.</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Payments</td>
+<td>Admin verification</td>
+<td>Broken</td>
+<td><code>useUpdatePayment</code> is defined in <code>useAdminData.ts</code> and called from no screen. Booking detail only prints status.</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Payments</td>
+<td>Invoices and receipts</td>
+<td>Missing</td>
+<td><code>invoice_url</code> and <code>receipt_url</code> columns only. No generator and no invoice or receipt table.</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Payments</td>
+<td>Bank transfer, mobile money, and cards</td>
+<td>Missing</td>
+<td><code>payments.method</code> is free text. No provider integration.</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Notifications</td>
+<td>Customer notification inbox</td>
+<td>Broken</td>
+<td>Triggers insert <code>notifications</code>. The dashboard links to routes that do not exist. No control sets <code>is_read</code>.</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Notifications</td>
+<td>Admin notification centre</td>
+<td>Partial</td>
+<td>Operations and Executive list recent rows. <code>/admin/notifications</code> is a shell. New-request alerts link to <code>/admin/requests</code>, also a shell.</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Support</td>
+<td>Customer and admin chat</td>
+<td>Partial</td>
+<td>The customer can send messages. Admin Support is a shell, so staff have no reply screen. Attachments target bucket <code>customer-documents</code>, which is never created.</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Requests</td>
+<td>Cargo, Get Cash, construction, property, tours</td>
+<td>Partial</td>
+<td><code>service_requests</code> and notify triggers exist. <code>useUpdateRequest</code> is unused. No customer form and no triage screen.</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Portal</td>
+<td>Profile, documents, saved services, reviews</td>
+<td>Missing</td>
+<td>Tables and read hooks exist. No edit profile, settings, document vault, save button, or review form.</td>
+</tr>
+<tr>
+<td>24</td>
+<td>Admin</td>
+<td>Customers, employees, calendar, CMS, reports, settings, audit viewer</td>
+<td>Missing</td>
+<td>Those sidebar entries render <code>AdminModulePage</code>.</td>
+</tr>
+<tr>
+<td>25</td>
+<td>Admin</td>
+<td>Home command centre</td>
+<td>Broken</td>
+<td>Hardcoded KPIs and sample references. The live position is on Operations and Executive.</td>
+</tr>
+<tr>
+<td>26</td>
+<td>Admin</td>
+<td>Operations Centre and Executive Dashboard</td>
+<td>Functional</td>
+<td>Both aggregate live tables and invalidate on realtime changes.</td>
+</tr>
+<tr>
+<td>27</td>
+<td>Database</td>
+<td>RLS, realtime, and generated types</td>
+<td>Partial</td>
+<td>RLS is on. <code>types.ts</code> omits <code>vehicle_maintenance</code> and later apartment and vehicle columns. Screens cast those writes as <code>never</code>.</td>
+</tr>
+<tr>
+<td>28</td>
+<td>Layout</td>
+<td>Responsive public, portal, and admin shells</td>
+<td>Partial</td>
+<td>Mobile sheets and <code>sm</code> / <code>lg</code> grids exist. Data tables scroll horizontally.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5-what-is-fully-functional">5. What is fully functional</h2>
+<p>Keep these. Later work should call them, not replace them.</p>
+<h3 id="51-authentication-and-session">5.1 Authentication and session</h3>
+<ul>
+<li>Email and password sign-in and registration.</li>
+<li>Password reset email to <code>/reset-password</code>.</li>
+<li>Google sign-in through the Lovable auth helper, returning to <code>/auth</code>.</li>
+<li>New users receive a <code>profiles</code> row and the <code>customer</code> role from <code>handle_new_user</code>.</li>
+<li>A designated email, hardcoded in the SQL functions, is granted <code>super_admin</code> on signup and can claim that role through <code>ensure_designated_super_admin</code>. Triggers block removal of that role and block other users from disabling that profile. This audit does not repeat the address; it lives in <code>handle_new_user</code>, <code>protect_super_admin_role</code>, and <code>ensure_designated_super_admin</code>.</li>
+<li>Unauthenticated visits to portal or admin redirect to <code>/auth</code>.</li>
+<li>Non-staff visits to <code>/admin</code> redirect to <code>/portal</code>.</li>
+<li>The admin shell signs out after 15 minutes without activity.</li>
+</ul>
+<h3 id="52-apartments">5.2 Apartments</h3>
+<p>Staff can create and edit apartments, upload images to the public bucket <code>apartment-images</code>, set nightly rate, amenities, house rules, map URL, unit type, and a hold (<code>maintenance</code> or <code>unavailable</code>). Blackout dates are stored in <code>apartment_blackouts</code>. <code>is_apartment_available</code> and a trigger reject overlapping stays. <code>apartment_day_status</code> exposes a public day status without customer names. The furnished-apartments page renders that catalogue when rows exist.</p>
+<h3 id="53-vehicles">5.3 Vehicles</h3>
+<p>Staff can create and edit vehicles, upload images to <code>vehicle-images</code>, record maintenance in <code>vehicle_maintenance</code>, and place a service hold. <code>compute_vehicle_status</code> derives <code>available</code>, <code>reserved</code>, <code>assigned</code>, <code>in_use</code>, <code>maintenance</code>, or <code>unavailable</code> from the hold and from open bookings and transfers. Guards reduce double-booking a vehicle.</p>
+<h3 id="54-booking-administration-given-a-row-already-exists">5.4 Booking administration (given a row already exists)</h3>
+<p>From <code>/admin/bookings</code> a staff user can:</p>
+<ul>
+<li>Filter and open a booking.</li>
+<li>Confirm, reject, or cancel it.</li>
+<li>Set status to pending, approved, in progress, completed, or cancelled.</li>
+<li>Reschedule start and end, and shift service timestamps that already have instants.</li>
+<li>Assign an apartment or vehicle on an existing <code>booking_services</code> row.</li>
+<li>Type a driver name onto an existing airport transfer.</li>
+<li>Add an internal note, stored as an audit log entry rather than on the booking row.</li>
+<li>See payments that already exist. The screen does not verify them.</li>
+</ul>
+<p>Confirm writes <code>status = approved</code> and, only when the current stage is <code>submitted</code>, <code>stage = approved</code>. Completed sets stage <code>completed</code>. Pending sets stage <code>submitted</code>. No other stage is set by the screen.</p>
+<h3 id="55-live-leadership-dashboards">5.5 Live leadership dashboards</h3>
+<p><code>/admin/operations</code> and <code>/admin/executive</code> read bookings, payments, service requests, transfers, profiles, apartments, and vehicles. They are the accurate operational picture. The home page is not.</p>
+<h3 id="56-customer-read-models">5.6 Customer read models</h3>
+<p>When rows exist for the signed-in user, the portal dashboard, bookings list, itinerary, and transfer tracker render them, including empty states. Booking and request triggers insert <code>notifications</code> and <code>activity_events</code> on insert and on status change. Those triggers do nothing until a row is created.</p>
+<h3 id="57-support-text-messages">5.7 Support text messages</h3>
+<p>Opening Support creates one <code>conversations</code> row if needed and inserts <code>messages</code>. The thread subscribes to realtime. This is text only until the document bucket exists, and staff have no screen from which to reply.</p>
+<hr />
+<h2 id="6-booking-payment-and-notification-workflow">6. Booking, payment, and notification workflow</h2>
+<h3 id="61-intended-sequence">6.1 Intended sequence</h3>
+<p>The product brief describes: customer submits, booking created, admin reviews, awaiting payment, payment uploaded, payment verified, booking confirmed, driver assigned, apartment assigned, customer arrives, booking completed. Each step should notify the customer.</p>
+<h3 id="62-what-the-database-can-represent">6.2 What the database can represent</h3>
+<p><code>booking_status</code>: <code>pending</code>, <code>approved</code>, <code>in_progress</code>, <code>completed</code>, <code>cancelled</code>.</p>
+<p><code>booking_stage</code>: <code>submitted</code>, <code>approved</code>, <code>payment_verified</code>, <code>driver_assigned</code>, <code>apartment_ready</code>, <code>arrival</code>, <code>completed</code>.</p>
+<p>There is no stage for “awaiting payment” or “payment uploaded”. Payment state lives on <code>payments.status</code>: <code>pending</code>, <code>under_review</code>, <code>approved</code>, <code>rejected</code>, <code>refunded</code>.</p>
+<p><code>transfer_stage</code>: <code>flight_scheduled</code>, <code>driver_assigned</code>, <code>driver_en_route</code>, <code>driver_waiting</code>, <code>picked_up</code>, <code>completed</code>.</p>
+<p>References are generated in the database: bookings use <code>BKS-</code> + year + a six-digit sequence from <code>booking_ref_seq</code> (the sequence starts at 245). Requests use <code>BKS-REQ-</code> plus eight characters.</p>
+<h3 id="63-what-actually-happens-today">6.3 What actually happens today</h3>
+<ol>
+<li>The customer cannot submit a booking or a request from the site.</li>
+<li>If a booking row is inserted by some other means, staff are notified and the customer gets an activity event.</li>
+<li>Staff can mark it approved immediately. That does not require a payment, and it does not set <code>payment_verified</code>.</li>
+<li>The customer has no screen to upload proof, choose bank or mobile money, or see an invoice.</li>
+<li>Staff have no button that calls <code>useUpdatePayment</code>.</li>
+<li>Assigning a driver writes <code>driver_name</code> only. It does not set the transfer stage or the booking stage.</li>
+<li>Assigning an apartment writes <code>apartment_id</code> only. It does not set <code>apartment_ready</code>.</li>
+<li>Status changes do notify the customer, with a link to <code>/portal/bookings</code>, which exists.</li>
+<li>Request status changes link the customer to <code>/portal/requests</code>, which does not exist.</li>
+</ol>
+<p>Currency on the public service cards is US dollars (<code>$65 / day</code> and similar). Booking and payment defaults are <code>ZMW</code>.</p>
+<hr />
+<h2 id="7-notifications-and-communication">7. Notifications and communication</h2>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In-app <code>notifications</code></td>
+<td>Written by <code>bookings_notify</code> and <code>service_requests_notify</code> through <code>notify_staff</code> (security definer, not callable by clients).</td>
+</tr>
+<tr>
+<td>Customer inbox</td>
+<td>No page. Dashboard links 404. Nothing marks <code>is_read</code>. The portal sidebar badge looks for a nav item titled “Notifications”, and the nav has no such item.</td>
+</tr>
+<tr>
+<td>Admin inbox</td>
+<td>Counts appear on Operations and Executive. The notification centre route is a shell.</td>
+</tr>
+<tr>
+<td>Support chat</td>
+<td>Customer send works. Admin reply UI does not. Participants may update any message in the thread, including another person’s body.</td>
+</tr>
+<tr>
+<td>Email or SMS</td>
+<td>Only Supabase auth mail (signup confirmation and password reset). No booking or payment email.</td>
+</tr>
+<tr>
+<td>Contact desk</td>
+<td>Phone, email, and address on the contact page are placeholder copy (<code>+260 000 000 000</code>, a generic email, “Business District, Head Office”). The form does not store the enquiry.</td>
+</tr>
+</tbody>
+</table>
+<p><code>notify_staff</code> inserts one notification per user who holds any of: <code>super_admin</code>, <code>admin</code>, <code>manager</code>, <code>support</code>, <code>finance</code>, <code>operations</code>.</p>
+<hr />
+<h2 id="8-database">8. Database</h2>
+<h3 id="81-tables-that-exist">8.1 Tables that exist</h3>
+<p><code>profiles</code>, <code>user_roles</code>, <code>audit_logs</code>, <code>apartments</code>, <code>apartment_blackouts</code>, <code>vehicles</code>, <code>vehicle_maintenance</code>, <code>bookings</code>, <code>booking_services</code>, <code>airport_transfers</code>, <code>payments</code>, <code>documents</code>, <code>notifications</code>, <code>conversations</code>, <code>messages</code>, <code>reviews</code>, <code>saved_services</code>, <code>activity_events</code>, <code>service_requests</code>.</p>
+<p>Storage buckets created by migrations: <code>apartment-images</code>, <code>vehicle-images</code> (both public read).</p>
+<p>Storage buckets named by policy and <strong>not</strong> created: <code>payment-proofs</code>, <code>customer-documents</code>.</p>
+<h3 id="82-relationships-that-are-enforced">8.2 Relationships that are enforced</h3>
+<ul>
+<li><code>booking_services.booking_id</code>, <code>apartment_id</code>, <code>vehicle_id</code></li>
+<li><code>airport_transfers.booking_id</code>, <code>vehicle_id</code>, <code>user_id</code> → <code>auth.users</code></li>
+<li><code>payments.booking_id</code>, <code>payments.user_id</code> → <code>auth.users</code></li>
+<li><code>messages.conversation_id</code></li>
+<li><code>reviews.booking_id</code></li>
+<li><code>vehicle_maintenance.vehicle_id</code></li>
+<li><code>apartment_blackouts.apartment_id</code></li>
+<li><code>service_requests.user_id</code> and <code>assigned_to</code> → <code>auth.users</code> (nullable user, so a future anonymous enquiry can omit it; the insert policy currently requires <code>user_id = auth.uid()</code>, so anonymous inserts still fail)</li>
+</ul>
+<p><code>profiles.id</code> and <code>user_roles.user_id</code> are not declared as foreign keys to <code>auth.users</code>. The signup trigger is what keeps them aligned.</p>
+<h3 id="83-enums">8.3 Enums</h3>
+<p><code>app_role</code>, <code>booking_status</code>, <code>booking_stage</code>, <code>payment_status</code>, <code>transfer_stage</code>, <code>service_kind</code>, <code>document_category</code>, <code>request_status</code>, <code>request_type</code>, <code>vehicle_status</code>, <code>maintenance_status</code>.</p>
+<h3 id="84-functions-worth-preserving">8.4 Functions worth preserving</h3>
+<p><code>has_role</code>, <code>is_staff</code>, <code>is_super_admin</code>, <code>handle_new_user</code>, <code>ensure_designated_super_admin</code>, <code>grant_designated_super_admin</code>, <code>protect_super_admin_role</code>, <code>protect_super_admin_profile</code>, <code>notify_staff</code>, <code>bookings_notify</code>, <code>service_requests_notify</code>, <code>apartment_busy_ranges</code>, <code>apartment_day_status</code>, <code>is_apartment_available</code>, <code>compute_vehicle_status</code>, <code>apply_vehicle_status</code>, overlap and vehicle-conflict guards, <code>log_row_audit</code>.</p>
+<p><code>audit_logs_immutable()</code> is created and then revoked from clients. No trigger calls it. Immutability today is only the missing UPDATE and DELETE grants.</p>
+<h3 id="85-generated-types-are-stale">8.5 Generated types are stale</h3>
+<p><code>src/integrations/supabase/types.ts</code> does not include <code>vehicle_maintenance</code>, <code>vehicle_status</code>, <code>maintenance_status</code>, apartment <code>unit_type</code> and <code>hold_reason</code>, or the later vehicle columns (<code>make</code>, <code>model</code>, <code>year</code>, <code>mileage</code>, <code>fuel_type</code>, <code>hourly_rate</code>, <code>notes</code>, <code>service_hold</code>, <code>status</code>). Apartment and vehicle saves cast payloads as <code>never</code>. <code>apartment_day_status</code> is also absent from the generated <code>Functions</code> block. Regenerate types after the next migration. Do not hand-edit that file as a substitute for the database.</p>
+<h3 id="86-tables-the-product-brief-still-does-not-have">8.6 Tables the product brief still does not have</h3>
+<p>Invoices, receipts, employees, drivers, properties, construction projects, tours, loan applications as their own table, gallery, news, testimonials, website settings.</p>
+<p>Cargo, Get Cash, construction, real estate, and tours are already representable as <code>service_requests</code> (<code>type</code> plus <code>details</code> JSON, budget, preferred date, contact fields, staff notes, assignee). Add a dedicated table only when that shape cannot hold the record.</p>
+<h3 id="87-realtime-publication">8.7 Realtime publication</h3>
+<p>Added in migrations: <code>messages</code>, <code>notifications</code>, <code>bookings</code>, <code>service_requests</code>, <code>payments</code>, <code>airport_transfers</code>, <code>booking_services</code>, <code>conversations</code>, <code>activity_events</code>. Apartment catalogue refresh also depends on row updates via <code>touch_booked_apartment</code>.</p>
+<p>There is no payment-status trigger that notifies the customer or moves <code>booking_stage</code> to <code>payment_verified</code>.</p>
+<hr />
+<h2 id="9-security">9. Security</h2>
+<p>Row Level Security is enabled on the application tables. Authentication should stay as it is. The gaps below are policy fixes, not a new login system.</p>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Issue</th>
+<th>Where</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>High</td>
+<td>A customer can approve their own payment</td>
+<td><code>payments</code> INSERT and UPDATE policies</td>
+<td>INSERT checks only <code>user_id = auth.uid()</code>, so <code>status</code> may be <code>approved</code> on insert. UPDATE of a <code>pending</code> or <code>rejected</code> row checks the owner and does not freeze <code>status</code>, <code>amount</code>, <code>reviewed_by</code>, or <code>reviewed_at</code>.</td>
+</tr>
+<tr>
+<td>High</td>
+<td>Proof and document buckets do not exist</td>
+<td>Storage policies versus bucket inserts</td>
+<td>Policies expect <code>payment-proofs</code> and <code>customer-documents</code>. Migrations insert only <code>apartment-images</code> and <code>vehicle-images</code>. Uploads fail.</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Audit log inserts are client-writable</td>
+<td><code>audit_logs</code> INSERT</td>
+<td><code>actor_id</code> must be the caller. <code>action</code> and <code>details</code> are free text. The immutability function is not attached.</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Any participant can rewrite a chat message</td>
+<td><code>messages</code> UPDATE</td>
+<td>The policy checks conversation membership, not the sender, and does not limit the change to <code>read_at</code>.</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Staff roles are not separated</td>
+<td><code>is_staff()</code></td>
+<td>Support can update payments and delete bookings. Finance can do the same. <code>driver</code> and <code>housekeeping</code> are not staff and have no policies of their own. Role changes remain limited to <code>super_admin</code>. Profile updates by staff are limited to <code>super_admin</code> and <code>admin</code>.</td>
+</tr>
+<tr>
+<td>Low</td>
+<td>Catalogue rows are world-readable</td>
+<td><code>apartments</code> and <code>vehicles</code> SELECT using <code>true</code></td>
+<td>Public read is intended for the catalogue. It includes later columns such as vehicle <code>notes</code> and <code>mileage</code>.</td>
+</tr>
+<tr>
+<td>Low</td>
+<td>Customers can insert their own notifications and activity</td>
+<td>Matching ALL / INSERT policies</td>
+<td>A customer can forge personal alerts. They cannot insert another user’s notification unless they are staff.</td>
+</tr>
+<tr>
+<td>Low</td>
+<td>Booking amounts are client-trusted once inserts are added</td>
+<td><code>bookings</code> INSERT and <code>booking_services</code> INSERT</td>
+<td>The policies check ownership, not price. The first booking form must not let the browser choose <code>total_amount</code> without a server or database check.</td>
+</tr>
+</tbody>
+</table>
+<p>Other notes:</p>
+<ul>
+<li>The anon key is the publishable Supabase key, which is expected in the client. No service-role key is used in <code>src</code>.</li>
+<li><code>logAudit</code> in the client writes the acting user. Database triggers also write <code>log_row_audit</code> for status changes on bookings, payments, requests, and transfers.</li>
+<li>Internal booking notes are audit rows (<code>action = booking.note</code>), not a private column. Anyone who can insert audit logs can add a note-shaped row for themselves. Staff can read all audit logs.</li>
+</ul>
+<hr />
+<h2 id="10-responsive-layout">10. Responsive layout</h2>
+<p>Public, portal, and admin shells are built mobile-first in the sense that navigation collapses:</p>
+<ul>
+<li>Public header: desktop links from <code>lg</code>, a full-screen menu below that, with service shortcuts.</li>
+<li>Portal: fixed sidebar from <code>lg</code>, a sheet menu below that, and a bottom quick-action sheet.</li>
+<li>Admin: collapsible sidebar, sheet menu on small screens, 15-minute idle sign-out.</li>
+<li>Auth: two columns from <code>lg</code>, a single column below that.</li>
+<li>Data tables (<code>My Bookings</code>, admin booking lists, the fake home table) use horizontal scroll rather than a stacked mobile layout.</li>
+</ul>
+<p>This is a usable responsive shell, not a finished mobile operations product. Dense admin tables will be awkward on a phone until those screens are revisited. Do not redesign navigation while fixing them.</p>
+<hr />
+<h2 id="11-defects-to-correct-before-new-features">11. Defects to correct before new features</h2>
+<ol>
+<li><strong>Admin home presents fiction as operations.</strong> <code>src/routes/_authenticated/admin/index.tsx</code> renders fixed strings, including 18 bookings today, 1,284 customers, ZMW 126K, ZMW 2.84M, and rows such as <code>BKS-2026-104821</code> / “Chanda Holdings”. Replace those with the aggregates Operations already computes. Do not add more sample rows.</li>
+<li><strong>Contact success is false.</strong> Persist the form into <code>service_requests</code> (type <code>enquiry</code>) or stop claiming the message was sent.</li>
+<li><strong>Portal links 404.</strong> <code>/portal/payments</code> and <code>/portal/notifications</code> are linked from the live dashboard and have no routes. Request notifications target <code>/portal/requests</code>.</li>
+<li><strong>Payment review is dead code.</strong> <code>useUpdatePayment</code> updates <code>status</code>, <code>reviewed_by</code>, and <code>reviewed_at</code>, then writes an audit entry. No button calls it. Booking detail only shows a status pill.</li>
+<li><strong>Car hire hides a finished catalogue.</strong> Mount <code>FleetAvailability</code> on the car-hire service page. It already filters out maintenance and unavailable vehicles.</li>
+<li><strong>Placeholder modules claim work happened.</strong> <code>src/routes/_authenticated/admin/$module.tsx</code> toasts “Workspace ready” and “Data refreshed” with no query. Leave the route in place and replace the body per module, starting with payments, requests, support, transfers, customers, notifications, and audit logs.</li>
+<li><strong>Stage machine skips payment.</strong> Confirm must not mean “paid”. Advance <code>payment_verified</code> only from a verified payment. Advance <code>driver_assigned</code> and <code>apartment_ready</code> when those assignments are saved.</li>
+</ol>
+<hr />
+<h2 id="12-recommended-implementation-plan">12. Recommended implementation plan</h2>
+<p>Each phase extends current routes and tables. It does not replace sign-in, restyle the brand, rebuild navigation, or load sample customers.</p>
+<h3 id="phase-0-protect-existing-data">Phase 0 — Protect existing data</h3>
+<ul>
+<li>Replace the payments INSERT policy so a customer can insert only <code>status = pending</code>, <code>reviewed_by</code> null, and <code>reviewed_at</code> null, and only for their own <code>user_id</code>.</li>
+<li>Replace the customer UPDATE policy so they may set proof fields (<code>proof_path</code>, <code>method</code>, <code>reference</code>) while status is <code>pending</code> or <code>rejected</code>, and cannot change <code>status</code>, <code>amount</code>, <code>currency</code>, <code>reviewed_by</code>, or <code>reviewed_at</code>.</li>
+<li>Create buckets <code>payment-proofs</code> and <code>customer-documents</code> as private, and keep the existing path-prefix policies (first folder equals the user id). Add a staff read policy, which already exists in SQL for those names.</li>
+<li>Do not drop tables, policies that already work, or the signup trigger.</li>
+</ul>
+<h3 id="phase-1-make-the-current-screens-truthful">Phase 1 — Make the current screens truthful</h3>
+<ul>
+<li>Rebuild the admin home cards from the same queries as Operations. Remove the sample table.</li>
+<li>Render <code>FleetAvailability</code> on <code>/services/car-hire</code>.</li>
+<li>Save the contact form into <code>service_requests</code> for the signed-in user, or as a staff-only capture path if the visitor is anonymous (the current INSERT policy requires <code>auth.uid()</code>; an anonymous enquiry needs a narrow policy or a security-definer function, not a disabled RLS table).</li>
+<li>Point “Book this service” copy at the real action once Phase 2 exists. Until then, do not tell the visitor they will receive an invoice in the dashboard.</li>
+</ul>
+<h3 id="phase-2-close-the-booking-and-payment-loop">Phase 2 — Close the booking and payment loop</h3>
+<p>Use <code>bookings</code>, <code>booking_services</code>, <code>airport_transfers</code>, and <code>payments</code>. Do not create a second booking table.</p>
+<ul>
+<li>Signed-in booking forms for apartment, vehicle, and airport pickup, writing one booking and one or more <code>booking_services</code> rows, plus an <code>airport_transfers</code> row when the service is a pickup. Amounts should be computed from catalogue rates (nightly or daily) inside a database function or a trusted server path, not taken from a hidden form field.</li>
+<li>A portal payments page at the URL the dashboard already uses. Upload proof into <code>payment-proofs/{userId}/...</code>, set <code>proof_path</code>, <code>method</code>, and <code>reference</code>, and leave status <code>pending</code> or move it to <code>under_review</code> only through a constrained update.</li>
+<li>A real <code>/admin/payments</code> screen that calls <code>useUpdatePayment</code>. On <code>approved</code>, set the related booking stage to <code>payment_verified</code> and notify the customer (a trigger is preferable so the client cannot skip it).</li>
+<li>A notifications page at <code>/portal/notifications</code> that lists rows and sets <code>is_read</code>.</li>
+<li>Add Notifications to the portal nav, or remove the badge code that looks for that title.</li>
+<li>Fix request notification URLs so they land on a page that exists.</li>
+</ul>
+<h3 id="phase-3-fill-shells-that-already-have-data">Phase 3 — Fill shells that already have data</h3>
+<p>Replace the placeholder body. Keep the sidebar labels, icons, and paths.</p>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Source already in the database</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Requests (<code>/admin/requests</code> is in <code>moduleDetails</code> but not the sidebar)</td>
+<td><code>service_requests</code>, <code>useUpdateRequest</code></td>
+</tr>
+<tr>
+<td>Transfers</td>
+<td><code>airport_transfers</code>; advancing <code>stage</code> when a driver or vehicle is set</td>
+</tr>
+<tr>
+<td>Customers</td>
+<td><code>profiles</code> joined to roles, bookings, and payments</td>
+</tr>
+<tr>
+<td>Support</td>
+<td><code>conversations</code> and <code>messages</code>; staff reply as <code>sender_id = auth.uid()</code></td>
+</tr>
+<tr>
+<td>Notifications</td>
+<td><code>notifications</code> for staff users; mark read</td>
+</tr>
+<tr>
+<td>Audit logs</td>
+<td><code>audit_logs</code> select, read only in the UI</td>
+</tr>
+</tbody>
+</table>
+<p>Do not invent KPI numbers on these pages.</p>
+<h3 id="phase-4-schema-only-where-a-table-cannot-hold-the-record">Phase 4 — Schema only where a table cannot hold the record</h3>
+<ul>
+<li>Invoices and receipts, generated from approved payments and stored against the existing URL columns or new tables that reference <code>payments</code>.</li>
+<li>Employees and drivers, if free-text <code>driver_name</code> is no longer enough. Link assignments instead of deleting the text column while old rows still use it.</li>
+<li>Properties, construction projects, or loan files only if <code>service_requests.details</code> cannot store them.</li>
+<li>Regenerate <code>types.ts</code> from the live schema after any migration.</li>
+<li>Split <code>is_staff()</code> policies by role only after the workflows above are in daily use. A partial split that locks finance out of a screen they already use will block operations.</li>
+</ul>
+<h3 id="phase-5-later-surfaces">Phase 5 — Later surfaces</h3>
+<p>Report export (PDF, Excel, CSV), card acquiring, the master calendar, and a CMS for news, gallery, FAQs, and testimonials. Leave Visa and Mastercard unwired until bank and mobile-money proof is reliable.</p>
+<hr />
+<h2 id="13-rules-for-every-later-change">13. Rules for every later change</h2>
+<ul>
+<li>Do not delete existing files, components, tables, or database records as part of “cleaning up” unused UI. Replace a placeholder body in place.</li>
+<li>Do not replace Supabase authentication or the designated super-admin protection.</li>
+<li>Do not change brand colours, the public header, or the admin and portal navigation structure except to add a destination that the interface already links to.</li>
+<li>Do not insert sample bookings, customers, or payments to make a dashboard look populated.</li>
+<li>Do not rebuild apartment management, vehicle management, Operations, Executive, or the bookings desk. Extend them.</li>
+<li>Prefer a database trigger for “when status changes, notify and write activity” so a new screen cannot forget it. <code>bookings_notify</code> and <code>service_requests_notify</code> are the pattern.</li>
+<li>Run a migration only when Phase 0 or Phase 4 requires it. Do not reshape working columns in the same migration as a new feature.</li>
+<li>After UI work, verify the changed flow in the browser: sign-in routing, the affected admin screen, and the customer screen that reads the same row.</li>
+</ul>
+<hr />
+<h2 id="14-key-files">14. Key files</h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Routes</td>
+<td><code>src/routes/**</code>, generated <code>src/routeTree.gen.ts</code></td>
+</tr>
+<tr>
+<td>Public copy</td>
+<td><code>src/data/services.ts</code>, <code>src/routes/index.tsx</code>, <code>src/routes/contact.tsx</code></td>
+</tr>
+<tr>
+<td>Live catalogue</td>
+<td><code>src/components/site/LiveApartments.tsx</code>, <code>src/components/site/FleetAvailability.tsx</code></td>
+</tr>
+<tr>
+<td>Auth routing</td>
+<td><code>src/routes/auth.tsx</code>, <code>src/routes/_authenticated/route.tsx</code>, <code>src/hooks/useAdmin.ts</code></td>
+</tr>
+<tr>
+<td>Portal data</td>
+<td><code>src/hooks/usePortal.ts</code>, <code>src/components/portal/nav.ts</code></td>
+</tr>
+<tr>
+<td>Admin data and unused payment/request mutations</td>
+<td><code>src/hooks/useAdminData.ts</code></td>
+</tr>
+<tr>
+<td>Bookings desk</td>
+<td><code>src/components/admin/BookingsDashboard.tsx</code></td>
+</tr>
+<tr>
+<td>Apartments and vehicles</td>
+<td><code>src/components/admin/ApartmentsDashboard.tsx</code>, <code>src/components/admin/VehicleDashboard.tsx</code>, <code>src/hooks/useFleet.ts</code></td>
+</tr>
+<tr>
+<td>Live dashboards</td>
+<td><code>src/components/admin/OperationsCenter.tsx</code>, <code>src/components/admin/ExecutiveDashboard.tsx</code></td>
+</tr>
+<tr>
+<td>False home dashboard</td>
+<td><code>src/routes/_authenticated/admin/index.tsx</code>, <code>kpis</code> in <code>src/components/admin/admin-config.ts</code></td>
+</tr>
+<tr>
+<td>Empty modules</td>
+<td><code>src/routes/_authenticated/admin/$module.tsx</code></td>
+</tr>
+<tr>
+<td>Audit helper</td>
+<td><code>src/lib/audit.ts</code></td>
+</tr>
+<tr>
+<td>Schema</td>
+<td><code>supabase/migrations/*.sql</code></td>
+</tr>
+<tr>
+<td>Stale types</td>
+<td><code>src/integrations/supabase/types.ts</code></td>
+</tr>
+</tbody>
+</table>
+<p>There is no <code>supabase/functions</code> directory.</p>
+<hr />
+<h2 id="15-document-history">15. Document history</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.0</td>
+<td>16 December 2026</td>
+<td>Stage 1 source audit. No schema or application changes.</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>
