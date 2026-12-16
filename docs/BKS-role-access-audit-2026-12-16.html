@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>BKS Investment Group — Role Access Audit</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm 12mm 14mm 12mm; }
+  * { box-sizing: border-box; }
+  html { font-size: 10.5pt; }
+  body {
+    margin: 0;
+    color: #1a1a1a;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.45;
+  }
+  h1 {
+    font-size: 20pt;
+    line-height: 1.2;
+    margin: 0 0 8px;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 13.5pt;
+    margin: 20px 0 8px;
+    padding-top: 8px;
+    border-top: 2px solid #111;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11.5pt;
+    margin: 14px 0 6px;
+    page-break-after: avoid;
+  }
+  p, li { orphans: 3; widows: 3; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 10px; padding-left: 1.2em; }
+  li { margin: 0 0 4px; }
+  strong { font-weight: 650; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 14px;
+    font-size: 9pt;
+    page-break-inside: auto;
+  }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th, td {
+    border: 1px solid #ccc;
+    padding: 4px 6px;
+    vertical-align: top;
+    text-align: left;
+  }
+  th { background: #111; color: #fff; font-weight: 600; }
+  tbody tr:nth-child(even) td { background: #f6f6f4; }
+  table.matrix { font-size: 7.6pt; }
+  table.matrix th, table.matrix td { padding: 3px 4px; }
+  table.matrix th:first-child,
+  table.matrix td:first-child { width: 18%; }
+  code {
+    font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: #f3f1ea;
+    padding: 0 3px;
+  }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  .banner {
+    border-left: 6px solid #c9a227;
+    padding: 2px 0 8px 12px;
+    margin-bottom: 12px;
+  }
+  .note {
+    font-size: 9pt;
+    color: #333;
+  }
+</style>
+</head>
+<body>
+<div class="banner">
+  <p style="margin:0;font-size:9pt;letter-spacing:0.14em;text-transform:uppercase;color:#666;">BKS Investment Group · Role access audit · 16 December 2026 · Africa/Lusaka</p>
+</div>
+<h1>BKS Investment Group — Role Access Audit</h1>
+<p><strong>Document type:</strong> Technical reference (Stage 2.5.1)<br />
+<strong>Product:</strong> BKS Enterprise Core (customer portal, public site, and admin console)<br />
+<strong>Repository state reviewed:</strong> application source and <code>supabase/migrations</code>, including <code>20261216160000_customer_booking_submit.sql</code><br />
+<strong>Audit date:</strong> 16 December 2026 (Africa/Lusaka)<br />
+<strong>Status of this document:</strong> Audit only. No application files, authentication, roles, database functions, RLS policies, or records were changed in order to produce the findings. This file is the downloadable copy of those findings.<br />
+<strong>Live data:</strong> Production role assignments were not counted. The matrices describe what the policies allow, not which people currently hold each role. This audit did not apply migrations and did not confirm whether <code>20261216160000_customer_booking_submit.sql</code> has been run on the live database.</p>
+<p>Wait for approval before any permission change.</p>
+
+<h2>1. Existing roles</h2>
+<p><code>public.app_role</code> contains exactly these values:</p>
+<p><code>super_admin</code>, <code>admin</code>, <code>manager</code>, <code>driver</code>, <code>housekeeping</code>, <code>support</code>, <code>finance</code>, <code>operations</code>, <code>customer</code>.</p>
+<p>The database names match the department labels in the brief. A person can hold more than one row in <code>user_roles</code> (unique on <code>user_id, role</code>). Signup grants <code>customer</code>. The designated Super Admin account receives <code>super_admin</code>. <code>protect_super_admin_role()</code> blocks update or delete of that account’s <code>super_admin</code> row. A different <code>super_admin</code> row is not covered by that protection.</p>
+<p>Postgres itself has the Supabase roles <code>anon</code>, <code>authenticated</code>, and <code>service_role</code>. There is no database role per department.</p>
+
+<h3>1.1 Helpers</h3>
+<table>
+<thead><tr><th>Function</th><th>What it returns</th></tr></thead>
+<tbody>
+<tr><td><code>has_role(user_id, app_role)</code></td><td>True when that user has that exact role.</td></tr>
+<tr><td><code>is_super_admin(user_id)</code></td><td>True when the user has <code>super_admin</code>.</td></tr>
+<tr><td><code>is_staff(user_id)</code></td><td>True for <code>super_admin</code>, <code>admin</code>, <code>manager</code>, <code>support</code>, <code>finance</code>, or <code>operations</code>.</td></tr>
+</tbody>
+</table>
+<p><code>is_staff()</code> is false for <code>driver</code>, <code>housekeeping</code>, and <code>customer</code>.</p>
+<p><code>src/hooks/useAdmin.ts</code> copies the same six names into <code>STAFF_ROLES</code>. The admin route sends anyone in that list to <code>/admin</code> and everyone else to <code>/portal</code>. <code>isSuperAdmin</code> changes the role label on screen. It does not hide actions.</p>
+<p>The sidebar in <code>src/components/admin/admin-config.ts</code> is one list for every staff role. Bookings, payments, apartments, vehicles, the executive dashboard, and the placeholder screens (employees, settings, CMS, reports, logistics) are not filtered by role.</p>
+<p><code>has_role()</code> and <code>is_super_admin()</code> are used for profile edits (<code>Admins manage profiles</code>), profile deletion (<code>Super admin deletes profiles</code>), and role management (<code>Super admin manages roles</code>). Almost every other privileged policy calls <code>is_staff()</code>.</p>
+
+<h2>2. Current role-permission matrix</h2>
+<p class="note"><strong>All</strong> means every row. <strong>Own</strong> means the signed-in user’s rows. <strong>Catalogue</strong> means the public apartment and vehicle listing. <strong>No table</strong> means every staff role can open the admin screen, and there is no table behind it.</p>
+<table class="matrix">
+<thead>
+<tr>
+<th>Capability</th><th>Super Admin</th><th>Admin</th><th>Manager</th><th>Finance</th><th>Operations</th><th>Support</th><th>Driver</th><th>Housekeeping</th><th>Customer</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>Admin console</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>View bookings</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>No</td><td>No</td><td>Own</td></tr>
+<tr><td>Manage bookings</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>No</td><td>No</td><td>Create own</td></tr>
+<tr><td>Approve, cancel, delete bookings</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>See §2.1</td></tr>
+<tr><td>View customer profiles</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>Own</td><td>Own</td><td>Own</td></tr>
+<tr><td>Edit customer profiles</td><td>All</td><td>All</td><td>Own</td><td>Own</td><td>Own</td><td>Own</td><td>Own</td><td>Own</td><td>Own</td></tr>
+<tr><td>Delete profiles</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>View payments</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>No</td><td>No</td><td>Own</td></tr>
+<tr><td>Verify or reject payments</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>See §2.1</td></tr>
+<tr><td>Financial reports</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Manage apartments</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Catalogue</td><td>Catalogue</td><td>Catalogue</td></tr>
+<tr><td>Manage vehicles</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Catalogue</td><td>Catalogue</td><td>Catalogue</td></tr>
+<tr><td>Airport transfers</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>No</td><td>No</td><td>Read own</td></tr>
+<tr><td>Cargo and logistics requests</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>Own</td></tr>
+<tr><td>Support conversations</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>All</td><td>No</td><td>No</td><td>Own</td></tr>
+<tr><td>Send messages</td><td>All threads</td><td>All threads</td><td>All threads</td><td>All threads</td><td>All threads</td><td>All threads</td><td>No</td><td>No</td><td>Own thread</td></tr>
+<tr><td>Employee records</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td></tr>
+<tr><td>Manage user roles</td><td>Yes</td><td>Read all</td><td>Read all</td><td>Read all</td><td>Read all</td><td>Read all</td><td>Own</td><td>Own</td><td>Own</td></tr>
+<tr><td>Read audit logs</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Write an audit row</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>System settings</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td><td>No table</td></tr>
+</tbody>
+</table>
+
+<h3>2.1 Customer write exceptions</h3>
+<p><code>Users create own bookings</code> checks only <code>user_id</code>. On a database where <code>20261216160000_customer_booking_submit.sql</code> has not run, that insert can name status <code>approved</code> and any total. After that migration runs, triggers force a non-staff insert to <code>pending</code> / <code>submitted</code>, currency <code>ZMW</code>, and a catalogue total. Staff inserts skip those triggers.</p>
+<p><code>Users create own payments</code> checks only <code>user_id</code>. <code>Users upload own proof</code> allows the update while status is <code>pending</code> or <code>rejected</code>, and the new row only has to keep the same <code>user_id</code>. A customer can change <code>pending</code> to <code>approved</code>. The portal reads payments. It does not submit them. The policy still accepts the write from the customer’s own session.</p>
+<p>Customers are isolated from each other’s bookings, payments, transfers, documents, conversations, messages, reviews, notifications, activity, and service requests. Staff can read all of those.</p>
+<p>Apartments, vehicles, blackouts, and apartment and vehicle images are readable without a sign-in, including rates and blackout reasons.</p>
+
+<h2>3. Security vulnerabilities and excessive permissions</h2>
+<ol>
+<li><strong>Support has full financial access.</strong> <code>Staff manage payments</code> is <code>FOR ALL</code> with <code>is_staff()</code>. Support can view, approve, reject, and delete every payment, and can open the executive figures because those screens use the same staff gate.</li>
+<li><strong>Finance can delete bookings.</strong> <code>Staff delete bookings</code> uses <code>is_staff()</code>. Finance, Support, Operations, and Manager can delete bookings, apartments, vehicles, transfers, and service requests.</li>
+<li><strong>Operational roles are identical.</strong> Manager, Finance, Operations, and Support are the same boolean. <code>notify_staff()</code> uses that same list. Driver and Housekeeping are omitted from both.</li>
+<li><strong>Customers can set payment status.</strong> Described in §2.1. This is the clearest unauthorised write.</li>
+<li><strong>Message bodies are editable by any participant.</strong> <code>Participants update messages</code> checks conversation membership, not <code>sender_id</code>. A customer can edit a staff message in their own thread. Any staff role can edit a message in any thread.</li>
+<li><strong>Audit rows can be inserted by any signed-in user.</strong> <code>Authenticated write audit logs</code> requires <code>actor_id</code> to be the signed-in user. <code>audit_logs_immutable()</code> is defined and revoked from clients, and no trigger calls it. Clients have <code>SELECT</code> and <code>INSERT</code> only, so they cannot update or delete those rows. <code>log_row_audit()</code> still writes a real trail for bookings, payments, transfers, and service requests.</li>
+<li><strong>The admin interface does not add a second layer.</strong> The console, every sidebar item, booking approve and cancel, and payment status changes are available to every <code>isStaff</code> user. Hiding a menu item would leave the table policies unchanged.</li>
+<li><strong>Profile deletion and role grants are the narrow exceptions.</strong> Only <code>is_super_admin()</code> can delete a profile or change <code>user_roles</code>. Admin and Super Admin can update other people’s profiles. Manager, Finance, Operations, and Support can update only their own profile.</li>
+</ol>
+
+<h2>4. Missing role-specific access</h2>
+<p>Driver has no policy on <code>airport_transfers</code> or on vehicles beyond the public catalogue. Housekeeping has no policy on apartment readiness, blackouts, or assigned stays. Both land in the customer portal, and they only see rows where <code>user_id</code> is themselves.</p>
+<p>There is no employee table, no settings table, and no CMS table. Those admin screens cannot enforce a permission. Cargo and logistics are rows in <code>service_requests</code>, and every staff role can update and delete them.</p>
+<p>Finance cannot be given payments without also receiving booking deletion, because both checks are <code>is_staff()</code>. Support cannot be given conversations without also receiving payments and deletes.</p>
+
+<h2>5. Recommended permission matrix</h2>
+<p>Least privilege for the same nine roles. Super Admin keeps full control, role grants, and the existing protection against removal or demotion of the designated account. Deleting a booking stays with Super Admin. Payment decisions stay with Finance, Admin, and Super Admin. This is a proposal. Nothing in this section has been applied.</p>
+<table class="matrix">
+<thead>
+<tr>
+<th>Capability</th><th>Super Admin</th><th>Admin</th><th>Manager</th><th>Finance</th><th>Operations</th><th>Support</th><th>Driver</th><th>Housekeeping</th><th>Customer</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>Admin console</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Own tasks</td><td>Own tasks</td><td>No</td></tr>
+<tr><td>View bookings</td><td>All</td><td>All</td><td>All</td><td>Read</td><td>All</td><td>Read</td><td>Assigned</td><td>Assigned stay</td><td>Own</td></tr>
+<tr><td>Manage bookings</td><td>All</td><td>All</td><td>All</td><td>No</td><td>All</td><td>Notes only</td><td>No</td><td>Ready state</td><td>Create own</td></tr>
+<tr><td>Approve or cancel bookings</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Delete bookings</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>View customer profiles</td><td>All</td><td>All</td><td>All</td><td>Billing fields</td><td>Trip fields</td><td>Support fields</td><td>Pickup only</td><td>Stay only</td><td>Own</td></tr>
+<tr><td>Edit or delete profiles</td><td>Yes</td><td>Edit</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Edit own</td></tr>
+<tr><td>View payments</td><td>All</td><td>All</td><td>Read</td><td>All</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Own</td></tr>
+<tr><td>Verify or reject payments</td><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Financial reports</td><td>Yes</td><td>Yes</td><td>Summary</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Manage apartments</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>Assigned</td><td>No</td></tr>
+<tr><td>Manage vehicles</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td><td>No</td><td>Assigned</td><td>No</td><td>No</td></tr>
+<tr><td>Airport transfers</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td><td>Read</td><td>Assigned</td><td>No</td><td>Read own</td></tr>
+<tr><td>Cargo and logistics</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td><td>Read</td><td>No</td><td>No</td><td>Own request</td></tr>
+<tr><td>Support conversations</td><td>Yes</td><td>Yes</td><td>Read</td><td>No</td><td>Read</td><td>Yes</td><td>No</td><td>No</td><td>Own</td></tr>
+<tr><td>Employee records</td><td>Yes</td><td>Yes</td><td>Read</td><td>No</td><td>Shifts</td><td>No</td><td>Own</td><td>Own</td><td>No</td></tr>
+<tr><td>Manage user roles</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Audit logs</td><td>Read</td><td>Read</td><td>No</td><td>Finance rows</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>System settings</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+</tbody>
+</table>
+<p>Customer booking status and payment status must be forced by the database. The client must not be able to send <code>approved</code>.</p>
+
+<h2>6. Functions and policies that need attention</h2>
+<p>Leave these as they are until a reviewed replacement exists:</p>
+<ul>
+<li><code>protect_super_admin_role()</code></li>
+<li><code>protect_super_admin_profile()</code></li>
+<li><code>ensure_designated_super_admin()</code></li>
+<li><code>grant_designated_super_admin()</code></li>
+<li><code>Super admin manages roles</code></li>
+<li><code>Super admin deletes profiles</code></li>
+<li><code>Admins manage profiles</code></li>
+</ul>
+<table>
+<thead><tr><th>Object</th><th>What to change later</th></tr></thead>
+<tbody>
+<tr><td><code>is_staff()</code></td><td>Replace each policy that calls it. Leave the function in place until that is done.</td></tr>
+<tr><td><code>has_role()</code>, <code>is_super_admin()</code></td><td>Use these for the narrower checks. They already exist.</td></tr>
+<tr><td><code>Users create own payments</code></td><td>Allow status <code>pending</code> only.</td></tr>
+<tr><td><code>Users upload own proof</code></td><td>Allow proof fields only. Block status, amount, and booking changes.</td></tr>
+<tr><td><code>Staff manage payments</code></td><td>Limit verify, reject, and delete to <code>finance</code>, <code>admin</code>, and <code>super_admin</code>.</td></tr>
+<tr><td><code>Staff delete bookings</code></td><td>Limit delete to <code>super_admin</code>.</td></tr>
+<tr><td><code>Staff update bookings</code></td><td>Split approve and cancel (<code>manager</code>, <code>operations</code>, <code>admin</code>, <code>super_admin</code>) from read-only finance and support.</td></tr>
+<tr><td><code>Staff manage apartments</code>, <code>Staff manage vehicles</code>, <code>Staff manage transfers</code>, <code>Staff manage vehicle maintenance</code>, <code>Staff manage blackouts</code></td><td>Split read, assign, and delete. Add driver and housekeeping policies for assigned rows only.</td></tr>
+<tr><td><code>Staff manage requests</code>, <code>Staff delete requests</code></td><td>Give cargo updates to operations. Remove support and finance delete.</td></tr>
+<tr><td><code>Participants update messages</code></td><td>Allow a read receipt. Block edits of another sender’s body.</td></tr>
+<tr><td><code>Authenticated write audit logs</code></td><td>Stop client inserts. Keep <code>log_row_audit()</code> on bookings, payments, transfers, and service requests.</td></tr>
+<tr><td><code>Staff read audit logs</code></td><td>Limit to Super Admin, Admin, and finance rows for Finance.</td></tr>
+<tr><td><code>Staff manage notifications</code></td><td>Keep staff notification delivery. Stop a support user writing another user’s notification for an unrelated event.</td></tr>
+<tr><td><code>Users read own roles</code>, <code>Staff read all roles</code></td><td>Own-role reads stay separate from the staff read, so a helper failure cannot hide a user’s own role.</td></tr>
+</tbody>
+</table>
+<p><code>quote_customer_booking</code> and <code>submit_customer_booking</code> do not grant role management. Once the booking migration has run, non-staff booking inserts are forced to pending with a catalogue total.</p>
+
+<h3>6.1 Where access is decided today</h3>
+<table>
+<thead><tr><th>Place</th><th>Decision</th></tr></thead>
+<tbody>
+<tr><td><code>handle_new_user</code></td><td>Grants <code>customer</code>, or <code>super_admin</code> for the designated account.</td></tr>
+<tr><td><code>protect_super_admin_role</code></td><td>Blocks update and delete of the designated account’s <code>super_admin</code> row, and blocks other users from inserting <code>super_admin</code>.</td></tr>
+<tr><td><code>protect_super_admin_profile</code></td><td>Blocks delete of that profile, and blocks another user from changing its status or email.</td></tr>
+<tr><td><code>/_authenticated/admin</code> <code>beforeLoad</code></td><td>Loads <code>loadMyStaffAccess()</code> and redirects non-staff to <code>/portal</code>.</td></tr>
+<tr><td><code>destinationForAccess()</code></td><td>Staff go to <code>/admin</code>. Everyone else goes to <code>/portal</code>.</td></tr>
+<tr><td><code>AdminShell</code></td><td>Bounces a non-staff session to the portal. Shows the first role, or “Super Administrator”.</td></tr>
+<tr><td>Bookings, Operations, Executive, Apartments dashboards</td><td>Read <code>useMyRoles()</code> for a label. Actions are shared.</td></tr>
+<tr><td><code>PortalShell</code></td><td>Shows an Admin link when <code>isStaff</code> is true.</td></tr>
+<tr><td><code>notify_staff()</code></td><td>Inserts notifications for the six <code>is_staff()</code> roles. Driver and Housekeeping are excluded.</td></tr>
+</tbody>
+</table>
+
+<h2>7. Recommended implementation order</h2>
+<ol>
+<li>Close the customer payment-status hole (<code>Users create own payments</code>, <code>Users upload own proof</code>).</li>
+<li>Confirm <code>20261216160000_customer_booking_submit.sql</code> has run, so customer bookings cannot be inserted as approved.</li>
+<li>Remove <code>DELETE</code> from the broad staff policies for bookings, payments, apartments, vehicles, transfers, and service requests.</li>
+<li>Add driver and housekeeping read and update policies for assigned work before narrowing operations.</li>
+<li>Split payment verification to Finance, Admin, and Super Admin.</li>
+<li>Split booking approval to Manager, Operations, Admin, and Super Admin.</li>
+<li>Restrict audit inserts and message-body edits.</li>
+<li>Only then hide the matching admin navigation items. The database check has to exist first.</li>
+</ol>
+
+<h2>8. Risks to existing functionality</h2>
+<p>Many accounts hold <code>customer</code> plus a staff role, because signup grants <code>customer</code> and a later grant adds staff. A policy written as “deny customers” would lock those people out of staff work.</p>
+<p><code>is_staff()</code> is the gate for the console, the data hooks, notifications, and almost every privileged policy. Changing that function, or the <code>STAFF_ROLES</code> list, before the replacement policies exist will drop Manager, Finance, Operations, or Support out of the admin console.</p>
+<p>Security-definer functions (<code>notify_staff</code>, <code>log_row_audit</code>, availability helpers, and the booking submit function) bypass row policies. A new role check has to be inside those functions as well, or they will keep the old behaviour.</p>
+<p>The designated Super Admin protection covers one account. A change to <code>protect_super_admin_role()</code> can remove the last full administrator, or can allow that account to be demoted.</p>
+<p>Replacing a working <code>is_staff()</code> policy with a role list that omits someone who already uses the console will look like a data outage. Add the narrower policies and prove them against a copy of <code>user_roles</code> before dropping the old ones.</p>
+
+<h2>9. Files produced</h2>
+<table>
+<thead><tr><th>File</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>docs/BKS-role-access-audit-2026-12-16.md</code></td><td>Source text for review in the repository.</td></tr>
+<tr><td><code>docs/BKS-role-access-audit-2026-12-16.html</code></td><td>Printable page.</td></tr>
+<tr><td><code>docs/BKS-role-access-audit-2026-12-16.pdf</code></td><td>Downloadable reference.</td></tr>
+</tbody>
+</table>
+<p>No other files were changed.</p>
+</body>
+</html>
