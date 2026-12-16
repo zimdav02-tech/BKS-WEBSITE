@@ -114,7 +114,7 @@ export function AdminSearch() {
           id={listId}
           role="listbox"
           aria-label="Search results"
-          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-lg border bg-card p-1 shadow-soft"
+          className="fixed inset-x-4 top-[4.5rem] z-50 max-h-[min(20rem,calc(100vh-6rem))] overflow-y-auto rounded-lg border bg-card p-1 shadow-soft md:absolute md:inset-x-0 md:top-full md:mt-1"
         >
           {query.trim().length < 2 ? (
             <p className="px-3 py-4 text-sm text-muted-foreground">Enter at least 2 characters.</p>

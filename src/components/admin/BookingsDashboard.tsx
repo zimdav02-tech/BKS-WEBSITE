@@ -450,7 +450,7 @@ export function BookingsDashboard() {
                   )}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-80 p-0">
+              <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1.5rem))] p-0">
                 <div className="border-b px-4 py-3">
                   <p className="text-sm font-semibold">Notifications</p>
                   <p className="text-xs text-muted-foreground">{unread} unread</p>

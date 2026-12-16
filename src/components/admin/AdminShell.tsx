@@ -56,7 +56,7 @@ function AdminNavigation({
                     aria-current={active ? "page" : undefined}
                     title={collapsed ? item.title : undefined}
                     className={cn(
-                      "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       collapsed && "justify-center px-0",
                       active
                         ? "bg-primary text-primary-foreground shadow-soft"
@@ -164,7 +164,7 @@ export function AdminShell() {
           <Button
             variant="ghost"
             size="sm"
-            className={cn("w-full", collapsed ? "px-0" : "justify-start")}
+            className={cn("h-11 w-full", collapsed ? "px-0" : "justify-start")}
             onClick={() => void signOut()}
             title="Sign out"
           >
@@ -173,7 +173,12 @@ export function AdminShell() {
         </div>
       </aside>
 
-      <div className={cn("transition-[padding] duration-300", collapsed ? "lg:pl-20" : "lg:pl-72")}>
+      <div
+        className={cn(
+          "min-w-0 transition-[padding] duration-300",
+          collapsed ? "lg:pl-20" : "lg:pl-72",
+        )}
+      >
         <header className="glass-panel sticky top-0 z-30 border-b">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -181,13 +186,13 @@ export function AdminShell() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="lg:hidden"
+                  className="size-11 lg:hidden"
                   aria-label="Open navigation"
                 >
                   <Menu />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="flex w-80 flex-col p-0">
+              <SheetContent side="left" className="flex w-[min(20rem,100vw)] flex-col p-0">
                 <SheetHeader className="border-b p-5 text-left">
                   <SheetTitle>BKS Command Centre</SheetTitle>
                 </SheetHeader>
@@ -198,7 +203,7 @@ export function AdminShell() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="w-full justify-start"
+                    className="h-11 w-full justify-start"
                     onClick={() => {
                       setMobileOpen(false);
                       void signOut();
@@ -220,7 +225,13 @@ export function AdminShell() {
             </Button>
             <AdminSearch />
             <div className="ml-auto flex items-center gap-2">
-              <Button variant="ghost" size="icon" aria-label="Notifications" asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11"
+                aria-label="Notifications"
+                asChild
+              >
                 <Link to="/admin/$module" params={{ module: "notifications" }}>
                   <Bell />
                 </Link>
@@ -237,7 +248,7 @@ export function AdminShell() {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[100rem] px-4 py-7 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full min-w-0 max-w-[100rem] overflow-x-clip px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
           <Outlet />
         </main>
       </div>

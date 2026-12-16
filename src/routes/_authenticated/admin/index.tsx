@@ -342,7 +342,7 @@ function AdminDashboard() {
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="min-w-0 space-y-7">
       <AdminPageHeading
         eyebrow="Command centre"
         title={title}
@@ -363,6 +363,7 @@ function AdminDashboard() {
               key={item.id}
               size="sm"
               variant={period === item.id ? "gold" : "outline"}
+              className="h-11 px-4 text-sm"
               aria-pressed={period === item.id}
               onClick={() => setPeriod(item.id)}
             >
@@ -399,54 +400,87 @@ function AdminDashboard() {
             No bookings were created {periodName}.
           </p>
         ) : (
-          <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[46rem] text-left text-sm">
-              <thead className="border-b text-xs text-muted-foreground">
-                <tr>
-                  <th className="pb-3 font-medium">Reference</th>
-                  <th className="pb-3 font-medium">Customer</th>
-                  <th className="pb-3 font-medium">Service</th>
-                  <th className="pb-3 font-medium">Booking date</th>
-                  <th className="pb-3 font-medium">Status</th>
-                  <th className="pb-3 font-medium">Payment</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.recent.map((row) => (
-                  <tr key={row.id} className="border-b last:border-0">
-                    <td className="py-3 font-semibold">
-                      <button
-                        type="button"
-                        className="text-left underline-offset-2 hover:underline"
-                        onClick={() => openBooking(row.id)}
-                      >
-                        {row.reference}
-                      </button>
-                    </td>
-                    <td className="py-3">{row.customer}</td>
-                    <td className="py-3">{row.service}</td>
-                    <td className="py-3 text-muted-foreground">{row.date}</td>
-                    <td className="py-3">
+          <>
+            <ul className="mt-5 space-y-3 md:hidden">
+              {summary.recent.map((row) => (
+                <li key={row.id}>
+                  <button
+                    type="button"
+                    className="block w-full rounded-md border bg-muted/30 p-3 text-left"
+                    onClick={() => openBooking(row.id)}
+                  >
+                    <span className="block font-semibold">{row.reference}</span>
+                    <span className="mt-1 block text-sm">{row.customer}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {row.service} · {row.date}
+                    </span>
+                    <span className="mt-2 flex flex-wrap items-center gap-2">
                       <StatusDot
                         label={row.status.replaceAll("_", " ")}
                         tone={STATUS_TONE[row.status] ?? "neutral"}
                       />
-                    </td>
-                    <td className="py-3">
                       {row.paymentStatus === "none" ? (
-                        <span className="text-muted-foreground">No payment</span>
+                        <span className="text-xs text-muted-foreground">No payment</span>
                       ) : (
                         <StatusPill
                           status={row.paymentStatus}
                           label={paymentLabel(row.paymentStatus)}
                         />
                       )}
-                    </td>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[46rem] text-left text-sm">
+                <thead className="border-b text-xs text-muted-foreground">
+                  <tr>
+                    <th className="pb-3 font-medium">Reference</th>
+                    <th className="pb-3 font-medium">Customer</th>
+                    <th className="pb-3 font-medium">Service</th>
+                    <th className="pb-3 font-medium">Booking date</th>
+                    <th className="pb-3 font-medium">Status</th>
+                    <th className="pb-3 font-medium">Payment</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {summary.recent.map((row) => (
+                    <tr key={row.id} className="border-b last:border-0">
+                      <td className="py-3 font-semibold">
+                        <button
+                          type="button"
+                          className="text-left underline-offset-2 hover:underline"
+                          onClick={() => openBooking(row.id)}
+                        >
+                          {row.reference}
+                        </button>
+                      </td>
+                      <td className="py-3">{row.customer}</td>
+                      <td className="py-3">{row.service}</td>
+                      <td className="py-3 text-muted-foreground">{row.date}</td>
+                      <td className="py-3">
+                        <StatusDot
+                          label={row.status.replaceAll("_", " ")}
+                          tone={STATUS_TONE[row.status] ?? "neutral"}
+                        />
+                      </td>
+                      <td className="py-3">
+                        {row.paymentStatus === "none" ? (
+                          <span className="text-muted-foreground">No payment</span>
+                        ) : (
+                          <StatusPill
+                            status={row.paymentStatus}
+                            label={paymentLabel(row.paymentStatus)}
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </AdminPanel>
 
@@ -533,7 +567,7 @@ function Queue({
 }
 
 function AttentionLink({ item, icon }: { item: AttentionItem; icon?: boolean }) {
-  const className = "flex gap-3 py-3 text-sm hover:text-foreground";
+  const className = "flex min-h-11 items-center gap-3 py-3 text-sm hover:text-foreground";
   const body = (
     <>
       {icon && <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />}

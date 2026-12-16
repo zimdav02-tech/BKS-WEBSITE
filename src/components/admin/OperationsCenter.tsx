@@ -413,7 +413,7 @@ export function OperationsCenter() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <section className="overflow-hidden rounded-lg border border-border bg-gradient-ink text-ink-foreground shadow-soft">
         <div className="flex flex-col gap-5 px-5 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-6">
           <div className="min-w-0">
@@ -460,7 +460,7 @@ export function OperationsCenter() {
                   )}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-80 p-0">
+              <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1.5rem))] p-0">
                 <div className="border-b px-4 py-3">
                   <p className="text-sm font-semibold">Notifications</p>
                   <p className="text-xs text-muted-foreground">{unread} unread</p>
@@ -583,7 +583,7 @@ export function OperationsCenter() {
                   <p className="truncate text-xs text-muted-foreground">{item.detail}</p>
                 </div>
                 <span className="text-[10px] text-muted-foreground">{relativeTime(item.when)}</span>
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="sm" className="h-11">
                   <AdminDestination to={item.to}>Open</AdminDestination>
                 </Button>
               </li>
@@ -1021,46 +1021,66 @@ export function OperationsCenter() {
               </Button>
             }
           />
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left text-sm">
-              <thead className="border-b text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                <tr>
-                  <th className="pb-3 font-semibold">Reference</th>
-                  <th className="pb-3 font-semibold">Customer</th>
-                  <th className="pb-3 font-semibold">Service</th>
-                  <th className="pb-3 font-semibold">Date</th>
-                  <th className="pb-3 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bookingRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-sm text-muted-foreground">
-                      No bookings yet. New customer bookings will land here in real time.
-                    </td>
-                  </tr>
-                ) : (
-                  bookingRows.slice(0, 8).map((row) => (
-                    <tr key={row.id} className="border-b last:border-0">
-                      <td className="py-3 font-semibold">
-                        <Link to="/admin/bookings" className="underline-offset-2 hover:underline">
-                          {row.reference}
-                        </Link>
-                      </td>
-                      <td className="py-3">{customerName(row)}</td>
-                      <td className="py-3">{serviceLabel(row)}</td>
-                      <td className="py-3 text-muted-foreground">
-                        {row.start_date ? formatStamp(row.start_date, false) : "—"}
-                      </td>
-                      <td className="py-3">
-                        <StatusPill status={row.status} />
-                      </td>
+          {bookingRows.length === 0 ? (
+            <p className="mt-6 text-sm text-muted-foreground">
+              No bookings yet. New customer bookings will land here in real time.
+            </p>
+          ) : (
+            <>
+              <ul className="mt-4 space-y-3 md:hidden">
+                {bookingRows.slice(0, 8).map((row) => (
+                  <li key={row.id} className="rounded-md border bg-muted/30 p-3">
+                    <Link
+                      to="/admin/bookings"
+                      className="font-semibold underline-offset-2 hover:underline"
+                    >
+                      {row.reference}
+                    </Link>
+                    <p className="mt-1 text-sm">{customerName(row)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {serviceLabel(row)} ·{" "}
+                      {row.start_date ? formatStamp(row.start_date, false) : "—"}
+                    </p>
+                    <div className="mt-2">
+                      <StatusPill status={row.status} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[40rem] text-left text-sm">
+                  <thead className="border-b text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                    <tr>
+                      <th className="pb-3 font-semibold">Reference</th>
+                      <th className="pb-3 font-semibold">Customer</th>
+                      <th className="pb-3 font-semibold">Service</th>
+                      <th className="pb-3 font-semibold">Date</th>
+                      <th className="pb-3 font-semibold">Status</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {bookingRows.slice(0, 8).map((row) => (
+                      <tr key={row.id} className="border-b last:border-0">
+                        <td className="py-3 font-semibold">
+                          <Link to="/admin/bookings" className="underline-offset-2 hover:underline">
+                            {row.reference}
+                          </Link>
+                        </td>
+                        <td className="py-3">{customerName(row)}</td>
+                        <td className="py-3">{serviceLabel(row)}</td>
+                        <td className="py-3 text-muted-foreground">
+                          {row.start_date ? formatStamp(row.start_date, false) : "—"}
+                        </td>
+                        <td className="py-3">
+                          <StatusPill status={row.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </AdminPanel>
 
         <AdminPanel>
@@ -1158,9 +1178,11 @@ function Metric({
   return (
     <AdminDestination
       to={to}
-      className="block rounded-md border bg-muted/40 p-3 transition hover:border-primary"
+      className="block min-h-11 min-w-0 rounded-md border bg-muted/40 p-3 transition hover:border-primary"
     >
-      <p className="font-display text-xl font-bold tabular-nums leading-tight">{value}</p>
+      <p className="break-words font-display text-lg font-bold leading-tight tabular-nums sm:text-xl">
+        {value}
+      </p>
       <div className="mt-2">
         <StatusDot label={label} tone={tone} />
       </div>
