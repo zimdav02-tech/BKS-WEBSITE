@@ -79,16 +79,3 @@ export const moduleDetails: Record<string, { title: string; description: string;
   "audit-logs": { title: "Audit Logs", description: "Immutable history of administrative and security-sensitive activity.", icon: FileClock },
   settings: { title: "System Settings", description: "Business configuration, roles, policies, templates and system preferences.", icon: Settings },
 };
-
-export const kpis = [
-  { label: "Today's bookings", value: "18", delta: "+12%", to: "/admin/bookings", icon: BookOpenCheck },
-  { label: "Active customers", value: "1,284", delta: "+4.8%", to: "/admin/customers", icon: Users },
-  { label: "Pending approvals", value: "7", delta: "Needs review", to: "/admin/bookings", icon: ClipboardList },
-  { label: "Payment verification", value: "11", delta: "ZMW 84,900", to: "/admin/payments", icon: CreditCard },
-  { label: "Today's pickups", value: "9", delta: "3 in transit", to: "/admin/transfers", icon: MapPinned },
-  { label: "Apartment occupancy", value: "82%", delta: "+6% this week", to: "/admin/apartments", icon: Building2 },
-  { label: "Available vehicles", value: "14", delta: "of 23 fleet", to: "/admin/vehicles", icon: Car },
-  { label: "Revenue today", value: "ZMW 126K", delta: "+18.2%", to: "/admin/payments", icon: CircleDollarSign },
-  { label: "Monthly revenue", value: "ZMW 2.84M", delta: "78% of target", to: "/admin/reports", icon: BarChart3 },
-  { label: "Open conversations", value: "13", delta: "4 urgent", to: "/admin/support", icon: Headphones },
-];

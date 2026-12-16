@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Ban,
   Bell,
@@ -241,6 +242,13 @@ function assignedFor(
 }
 
 export function BookingsDashboard() {
+  const navigate = useNavigate();
+  const requestedBooking = useRouterState({
+    select: (state) => {
+      const search = state.location.search as { booking?: unknown };
+      return typeof search.booking === "string" ? search.booking : undefined;
+    },
+  });
   const live = useAdminRealtime();
   const { isSuperAdmin, roles } = useMyRoles();
   const { data: profile } = useProfile();
@@ -262,6 +270,10 @@ export function BookingsDashboard() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (requestedBooking) setSelectedId(requestedBooking);
+  }, [requestedBooking]);
 
   const rows = useMemo(() => bookings.data ?? [], [bookings.data]);
   const apartmentRows = apartments.data;
@@ -781,7 +793,16 @@ export function BookingsDashboard() {
         </div>
       </AdminPanel>
 
-      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelectedId(null)}>
+      <Dialog
+        open={!!selected}
+        onOpenChange={(open) => {
+          if (open) return;
+          setSelectedId(null);
+          if (requestedBooking) {
+            void navigate({ to: "/admin/bookings", search: {}, replace: true });
+          }
+        }}
+      >
         <DialogContent className="max-h-[90vh] w-[calc(100%-1.5rem)] max-w-3xl overflow-y-auto">
           {selected && (
             <BookingDetail
