@@ -7,10 +7,13 @@ export const Route = createFileRoute("/_authenticated/admin/operations")({
       { title: "Operations Centre | BKS Admin" },
       {
         name: "description",
-        content: "Live arrivals, departures, transfers and operational alerts.",
+        content: "Live bookings, payments, fleet, apartments, transfers and operational alerts.",
       },
       { property: "og:title", content: "BKS Operations Centre" },
-      { property: "og:description", content: "Real-time coordination of BKS services." },
+      {
+        property: "og:description",
+        content: "Live bookings, payments, fleet, apartments, transfers and operational alerts.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

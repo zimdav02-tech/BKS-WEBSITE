@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Activity,
   Bell,
-  BookOpenCheck,
-  Building2,
   CalendarClock,
   Car,
-  CircleDollarSign,
   ClipboardList,
-  Headphones,
   Home,
   MapPinned,
   Plus,
@@ -21,7 +24,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { AdminPanel, AdminSkeleton, KpiCard, StatusDot } from "@/components/admin/AdminUI";
+import { AdminPanel, AdminSkeleton, StatusDot } from "@/components/admin/AdminUI";
 import { StatusPill, money } from "@/components/portal/status";
 import { useMyRoles } from "@/hooks/useAdmin";
 import {
@@ -38,6 +41,15 @@ import {
   type AdminBooking,
 } from "@/hooks/useAdminData";
 import { useProfile } from "@/hooks/usePortal";
+import {
+  classifyApartments,
+  classifyBookings,
+  classifyFleet,
+  classifyPayments,
+  classifyTransfers,
+  outstandingBalances,
+  type MoneyRollup,
+} from "@/lib/operations-board";
 import { cn } from "@/lib/utils";
 
 const ZONE = "Africa/Lusaka";
@@ -85,6 +97,7 @@ function formatStamp(iso: string | null | undefined, withTime = true) {
 }
 
 function relativeTime(iso: string) {
+  if (!iso) return "Now";
   const delta = Date.now() - new Date(iso).getTime();
   const minutes = Math.round(delta / 60000);
   if (Math.abs(minutes) < 1) return "Just now";
@@ -103,30 +116,14 @@ function serviceLabel(booking: AdminBooking) {
   return first?.label || booking.title || SERVICE_LABEL[first?.kind ?? ""] || "BKS service";
 }
 
-type FleetStatus = "available" | "assigned" | "maintenance" | "unavailable";
+function moneyLabel(rollup: MoneyRollup) {
+  if (rollup.mixed) return "Mixed";
+  return money(rollup.amount, rollup.currency);
+}
 
-function fleetBucket(
-  vehicle: { status: string; is_active: boolean; registration: string | null },
-  assigned: boolean,
-): FleetStatus {
-  switch (vehicle.status) {
-    case "available":
-      return "available";
-    case "reserved":
-    case "assigned":
-    case "in_use":
-      return "assigned";
-    case "maintenance":
-      return "maintenance";
-    case "unavailable":
-      return "unavailable";
-    default:
-      break;
-  }
-  if (!vehicle.is_active) return "maintenance";
-  if (assigned) return "assigned";
-  if (!vehicle.registration) return "unavailable";
-  return "available";
+function formatDay(value: string | null | undefined) {
+  if (!value) return "—";
+  return formatStamp(value.length === 10 ? `${value}T12:00:00Z` : value, false);
 }
 
 export function OperationsCenter() {
@@ -158,15 +155,15 @@ export function OperationsCenter() {
     vehicles.isLoading;
 
   const today = todayStamp(now);
-  const bookingRows = bookings.data ?? [];
-  const requestRows = requests.data ?? [];
-  const paymentRows = payments.data ?? [];
-  const transferRows = transfers.data ?? [];
-  const apartmentRows = apartments.data ?? [];
-  const vehicleRows = vehicles.data ?? [];
-  const conversationRows = conversations.data ?? [];
-  const notificationRows = notifications.data ?? [];
-  const activityRows = activity.data ?? [];
+  const bookingRows = useMemo(() => bookings.data ?? [], [bookings.data]);
+  const requestRows = useMemo(() => requests.data ?? [], [requests.data]);
+  const paymentRows = useMemo(() => payments.data ?? [], [payments.data]);
+  const transferRows = useMemo(() => transfers.data ?? [], [transfers.data]);
+  const apartmentRows = useMemo(() => apartments.data ?? [], [apartments.data]);
+  const vehicleRows = useMemo(() => vehicles.data ?? [], [vehicles.data]);
+  const conversationRows = useMemo(() => conversations.data ?? [], [conversations.data]);
+  const notificationRows = useMemo(() => notifications.data ?? [], [notifications.data]);
+  const activityRows = useMemo(() => activity.data ?? [], [activity.data]);
 
   const assignedVehicleIds = useMemo(() => {
     const ids = new Set<string>();
@@ -182,104 +179,55 @@ export function OperationsCenter() {
     return ids;
   }, [bookingRows, transferRows]);
 
-  const occupiedApartmentIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const booking of bookingRows) {
-      if (!ACTIVE_BOOKING.has(booking.status) && booking.status !== "pending") continue;
-      const starts = booking.start_date ?? "";
-      const ends = booking.end_date ?? booking.start_date ?? "";
-      if (starts && ends && (today < starts || today > ends)) continue;
-      for (const service of booking.booking_services ?? []) {
-        if (service.apartment_id) ids.add(service.apartment_id);
-      }
-    }
-    return ids;
-  }, [bookingRows, today]);
-
   const fleet = useMemo(() => {
-    const counts: Record<FleetStatus, number> = {
-      available: 0,
-      assigned: 0,
-      maintenance: 0,
-      unavailable: 0,
-    };
-    const rows = vehicleRows.map((vehicle) => {
-      const status = fleetBucket(vehicle, assignedVehicleIds.has(vehicle.id));
-      counts[status] += 1;
-      return { ...vehicle, status };
-    });
-    return { counts, rows };
+    return classifyFleet(
+      vehicleRows.map((vehicle) => {
+        const row = vehicle as typeof vehicle & { status?: string | null };
+        return {
+          ...vehicle,
+          status: row.status ?? null,
+          is_active: vehicle.is_active,
+          registration: vehicle.registration,
+        };
+      }),
+      assignedVehicleIds,
+    );
   }, [assignedVehicleIds, vehicleRows]);
 
-  const kpis = [
-    {
-      label: "Active Bookings",
-      value: String(bookingRows.filter((row) => ACTIVE_BOOKING.has(row.status)).length),
-      delta: `${bookingRows.length} total`,
-      to: "/admin/bookings",
-      icon: BookOpenCheck,
-    },
-    {
-      label: "Pending Requests",
-      value: String(requestRows.filter((row) => OPEN_REQUEST.has(row.status)).length),
-      delta: "Needs triage",
-      to: "/admin/requests",
-      icon: ClipboardList,
-    },
-    {
-      label: "Today's Reservations",
-      value: String(
-        bookingRows.filter((row) => row.start_date === today && row.status !== "cancelled").length +
-          transferRows.filter((row) => row.arrival_at && todayStamp(new Date(row.arrival_at)) === today).length,
+  const bookingBoard = useMemo(() => classifyBookings(bookingRows, today), [bookingRows, today]);
+  const paymentBoard = useMemo(() => classifyPayments(paymentRows), [paymentRows]);
+  const owing = useMemo(
+    () => outstandingBalances(bookingRows, paymentRows),
+    [bookingRows, paymentRows],
+  );
+  const apartmentBoard = useMemo(
+    () =>
+      classifyApartments(
+        apartmentRows.map((apartment) => {
+          const row = apartment as typeof apartment & { hold_reason?: string | null };
+          return {
+            id: apartment.id,
+            name: apartment.name,
+            is_active: apartment.is_active,
+            hold_reason: row.hold_reason ?? null,
+          };
+        }),
+        bookingRows,
+        today,
       ),
-      delta: "Arrivals & stays",
-      to: "/admin/calendar",
-      icon: CalendarClock,
-    },
-    {
-      label: "Active Fleet",
-      value: String(vehicleRows.filter((row) => row.is_active).length),
-      delta: `${vehicleRows.length} vehicles`,
-      to: "/admin/vehicles",
-      icon: Car,
-    },
-    {
-      label: "Available Properties",
-      value: String(apartmentRows.filter((row) => row.is_active && !occupiedApartmentIds.has(row.id)).length),
-      delta: `${apartmentRows.length} listed`,
-      to: "/admin/apartments",
-      icon: Building2,
-    },
-    {
-      label: "Pending Payments",
-      value: String(paymentRows.filter((row) => OPEN_PAYMENT.has(row.status)).length),
-      delta: money(
-        paymentRows.filter((row) => OPEN_PAYMENT.has(row.status)).reduce((sum, row) => sum + Number(row.amount ?? 0), 0),
-      ),
-      to: "/admin/payments",
-      icon: CircleDollarSign,
-    },
-    {
-      label: "Open Support Requests",
-      value: String(
-        conversationRows.length + requestRows.filter((row) => row.type === "support" && OPEN_REQUEST.has(row.status)).length,
-      ),
-      delta: "Live conversations",
-      to: "/admin/support",
-      icon: Headphones,
-    },
-    {
-      label: "Revenue / Transactions",
-      value: money(paymentRows.filter((row) => row.status === "approved").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)),
-      delta: `${paymentRows.filter((row) => row.status === "approved").length} captured`,
-      to: "/admin/payments",
-      icon: CircleDollarSign,
-    },
-  ];
+    [apartmentRows, bookingRows, today],
+  );
+  const transferBoard = useMemo(() => classifyTransfers(transferRows), [transferRows]);
 
   const pendingActions = useMemo(() => {
-    const items: { id: string; title: string; detail: string; tone: "warning" | "danger" | "neutral"; to: string; when: string }[] =
-      [];
+    const items: {
+      id: string;
+      title: string;
+      detail: string;
+      tone: "warning" | "danger" | "neutral";
+      to: string;
+      when: string;
+    }[] = [];
     for (const row of bookingRows.filter((booking) => booking.status === "pending")) {
       items.push({
         id: `booking-${row.id}`,
@@ -310,7 +258,9 @@ export function OperationsCenter() {
         when: row.created_at,
       });
     }
-    for (const row of transferRows.filter((transfer) => !transfer.driver_name && OPEN_TRANSFER.has(transfer.stage))) {
+    for (const row of transferRows.filter(
+      (transfer) => !transfer.driver_name && OPEN_TRANSFER.has(transfer.stage),
+    )) {
       items.push({
         id: `transfer-${row.id}`,
         title: row.flight_number || "Airport transfer",
@@ -320,12 +270,40 @@ export function OperationsCenter() {
         when: row.arrival_at ?? row.created_at,
       });
     }
+    for (const row of fleet.rows) {
+      if (row.operationsStatus !== "maintenance" && row.operationsStatus !== "unavailable")
+        continue;
+      items.push({
+        id: `vehicle-${row.id}`,
+        title: row.name,
+        detail: `Vehicle is ${row.operationsStatus.replaceAll("_", " ")}`,
+        tone: row.operationsStatus === "unavailable" ? "danger" : "warning",
+        to: "/admin/vehicles",
+        when: "",
+      });
+    }
+    for (const row of apartmentBoard.attention) {
+      items.push({
+        id: `apartment-${row.apartment.id}`,
+        title: row.apartment.name,
+        detail: `Apartment is ${row.status}`,
+        tone: row.status === "unavailable" ? "danger" : "warning",
+        to: "/admin/apartments",
+        when: "",
+      });
+    }
     return items.sort((a, b) => (a.when < b.when ? 1 : -1)).slice(0, 8);
-  }, [bookingRows, paymentRows, requestRows, transferRows]);
+  }, [apartmentBoard.attention, bookingRows, fleet.rows, paymentRows, requestRows, transferRows]);
 
   const schedule = useMemo(() => {
-    const items: { id: string; time: string; title: string; detail: string; tone: "success" | "warning" | "neutral"; sort: string }[] =
-      [];
+    const items: {
+      id: string;
+      time: string;
+      title: string;
+      detail: string;
+      tone: "success" | "warning" | "neutral";
+      sort: string;
+    }[] = [];
     for (const row of bookingRows) {
       if (!row.start_date || row.start_date !== today || row.status === "cancelled") continue;
       items.push({
@@ -397,13 +375,20 @@ export function OperationsCenter() {
     }
     const max = Math.max(1, ...counts.values());
     return [...counts.entries()]
-      .map(([key, value]) => ({ key, label: SERVICE_LABEL[key] ?? key.replaceAll("_", " "), value, max }))
+      .map(([key, value]) => ({
+        key,
+        label: SERVICE_LABEL[key] ?? key.replaceAll("_", " "),
+        value,
+        max,
+      }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 8);
   }, [bookingRows, requestRows]);
 
   const unread = notificationRows.filter((row) => !row.is_read).length;
-  const roleLabel = isSuperAdmin ? "Super Administrator" : (roles?.[0] ?? "staff").replaceAll("_", " ");
+  const roleLabel = isSuperAdmin
+    ? "Super Administrator"
+    : (roles?.[0] ?? "staff").replaceAll("_", " ");
   const initials = (profile?.full_name || profile?.email || "BKS")
     .split(/[\s@]/)
     .filter(Boolean)
@@ -432,22 +417,41 @@ export function OperationsCenter() {
       <section className="overflow-hidden rounded-lg border border-border bg-gradient-ink text-ink-foreground shadow-soft">
         <div className="flex flex-col gap-5 px-5 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-6">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">Command centre</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
+              Command centre
+            </p>
             <h1 className="mt-1 font-display text-2xl font-bold sm:text-3xl">Operations Center</h1>
-            <p className="mt-1 text-sm text-ink-foreground/70">Live control of bookings, fleet, properties and requests.</p>
+            <p className="mt-1 text-sm text-ink-foreground/70">
+              Live bookings, payments, fleet, apartments and airport transfers.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="rounded-md border border-white/10 bg-white/5 px-3 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-foreground/50">Lusaka time</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-foreground/50">
+                Lusaka time
+              </p>
               <p className="mt-1 font-display text-sm font-semibold tabular-nums">{clock}</p>
             </div>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold">
-              <Radio className={cn("size-3", live === "live" ? "animate-pulse text-gold" : "text-ink-foreground/50")} />
-              {live === "live" ? "Realtime live" : live === "connecting" ? "Connecting" : "Realtime offline"}
+              <Radio
+                className={cn(
+                  "size-3",
+                  live === "live" ? "animate-pulse text-gold" : "text-ink-foreground/50",
+                )}
+              />
+              {live === "live"
+                ? "Realtime live"
+                : live === "connecting"
+                  ? "Connecting"
+                  : "Realtime offline"}
             </div>
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="glass" size="sm" className="relative border-white/10 bg-white/5 text-ink-foreground">
+                <Button
+                  variant="glass"
+                  size="sm"
+                  className="relative border-white/10 bg-white/5 text-ink-foreground"
+                >
                   <Bell /> Notifications
                   {unread > 0 && (
                     <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
@@ -463,35 +467,50 @@ export function OperationsCenter() {
                 </div>
                 <div className="max-h-72 overflow-y-auto">
                   {notificationRows.length === 0 ? (
-                    <p className="px-4 py-6 text-sm text-muted-foreground">No operational alerts.</p>
+                    <p className="px-4 py-6 text-sm text-muted-foreground">
+                      No operational alerts.
+                    </p>
                   ) : (
                     notificationRows.slice(0, 6).map((row) => (
                       <Link
                         key={row.id}
                         to="/admin/$module"
-                        params={{ module: (row.action_url?.split("/").filter(Boolean).pop() || "notifications") }}
+                        params={{
+                          module:
+                            row.action_url?.split("/").filter(Boolean).pop() || "notifications",
+                        }}
                         className="block border-b px-4 py-3 hover:bg-accent"
                       >
                         <p className="text-sm font-semibold">{row.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{row.description || relativeTime(row.created_at)}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {row.description || relativeTime(row.created_at)}
+                        </p>
                       </Link>
                     ))
                   )}
                 </div>
                 <div className="px-4 py-3">
                   <Button asChild variant="outline" size="sm" className="w-full">
-                    <Link to="/admin/$module" params={{ module: "notifications" }}>Open notification centre</Link>
+                    <Link to="/admin/$module" params={{ module: "notifications" }}>
+                      Open notification centre
+                    </Link>
                   </Button>
                 </div>
               </PopoverContent>
             </Popover>
             <div className="flex items-center gap-3 rounded-md border border-white/10 bg-white/5 px-3 py-2">
               <Avatar className="size-9 border border-white/10">
-                <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">{initials}</AvatarFallback>
+                <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
+                  {initials}
+                </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{profile?.full_name || profile?.email || "Administrator"}</p>
-                <p className="text-[10px] uppercase tracking-[0.14em] text-ink-foreground/50">{roleLabel}</p>
+                <p className="truncate text-sm font-semibold">
+                  {profile?.full_name || profile?.email || "Administrator"}
+                </p>
+                <p className="text-[10px] uppercase tracking-[0.14em] text-ink-foreground/50">
+                  {roleLabel}
+                </p>
               </div>
               <ShieldCheck className="size-4 text-gold" />
             </div>
@@ -499,92 +518,266 @@ export function OperationsCenter() {
         </div>
       </section>
 
-      <div className="grid gap-3 grid-cols-2 md:grid-cols-4 xl:grid-cols-8">
-        {kpis.map((kpi) => (
-          <KpiCard key={kpi.label} {...kpi} />
-        ))}
-      </div>
+      <AdminPanel>
+        <SectionTitle
+          title="Operational alerts"
+          hint={`${pendingActions.length} records need attention`}
+          action={
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/admin/bookings">Open bookings</Link>
+            </Button>
+          }
+        />
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          <Metric
+            label="Bookings to review"
+            value={String(bookingBoard.pending.length)}
+            tone="warning"
+            to="/admin/bookings"
+          />
+          <Metric
+            label="Payments to verify"
+            value={String(paymentBoard.pending.length)}
+            hint={moneyLabel(paymentBoard.pendingMoney)}
+            tone="warning"
+            to="/admin/payments"
+          />
+          <Metric
+            label="Drivers needed"
+            value={String(transferBoard.awaitingDriver.length)}
+            tone="danger"
+            to="/admin/transfers"
+          />
+          <Metric
+            label="Open requests"
+            value={String(requestRows.filter((row) => OPEN_REQUEST.has(row.status)).length)}
+            tone="warning"
+            to="/admin/requests"
+          />
+          <Metric
+            label="Fleet issues"
+            value={String(fleet.counts.maintenance + fleet.counts.unavailable)}
+            tone="danger"
+            to="/admin/vehicles"
+          />
+          <Metric
+            label="Open support"
+            value={String(
+              conversationRows.length +
+                requestRows.filter((row) => row.type === "support" && OPEN_REQUEST.has(row.status))
+                  .length,
+            )}
+            tone="neutral"
+            to="/admin/support"
+          />
+        </div>
+        {pendingActions.length === 0 ? (
+          <EmptyLine text="No bookings, payments, transfers, fleet or apartments need attention." />
+        ) : (
+          <ul className="mt-4 divide-y">
+            {pendingActions.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
+                <StatusDot label={item.tone === "danger" ? "Urgent" : "Review"} tone={item.tone} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{item.title}</p>
+                  <p className="truncate text-xs text-muted-foreground">{item.detail}</p>
+                </div>
+                <span className="text-[10px] text-muted-foreground">{relativeTime(item.when)}</span>
+                <Button asChild variant="outline" size="sm">
+                  <AdminDestination to={item.to}>Open</AdminDestination>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </AdminPanel>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(20rem,0.9fr)]">
+      <div className="grid gap-5 xl:grid-cols-2">
         <AdminPanel>
           <SectionTitle
-            title="Pending Actions"
-            hint={`${pendingActions.length} items need attention`}
-            action={<Button asChild variant="ghost" size="sm"><Link to="/admin/$module" params={{ module: "bookings" }}>Review all</Link></Button>}
+            title="Booking operations"
+            hint={`${bookingBoard.approved.length + bookingBoard.inProgress.length} active · approval is not payment`}
+            action={
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/admin/bookings">Open bookings</Link>
+              </Button>
+            }
           />
-          {pendingActions.length === 0 ? (
-            <EmptyLine text="Queue is clear. New bookings and requests will appear here instantly." />
-          ) : (
-            <ul className="mt-4 divide-y">
-              {pendingActions.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <StatusDot label={item.tone === "danger" ? "Urgent" : "Review"} tone={item.tone} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{item.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{item.detail}</p>
-                  </div>
-                  <span className="text-[10px] text-muted-foreground">{relativeTime(item.when)}</span>
-                  <Button asChild variant="outline" size="sm">
-                    <Link to="/admin/$module" params={{ module: item.to.replace("/admin/", "") }}>Open</Link>
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Metric
+              label="Pending"
+              value={String(bookingBoard.pending.length)}
+              tone="warning"
+              to="/admin/bookings"
+            />
+            <Metric
+              label="Approved"
+              value={String(bookingBoard.approved.length)}
+              tone="success"
+              to="/admin/bookings"
+            />
+            <Metric
+              label="In progress"
+              value={String(bookingBoard.inProgress.length)}
+              tone="success"
+              to="/admin/bookings"
+            />
+            <Metric
+              label="Completed"
+              value={String(bookingBoard.completed.length)}
+              tone="neutral"
+              to="/admin/bookings"
+            />
+            <Metric
+              label="Cancelled"
+              value={String(bookingBoard.cancelled.length)}
+              tone="danger"
+              to="/admin/bookings"
+            />
+            <Metric
+              label="Upcoming"
+              value={String(bookingBoard.upcoming.length)}
+              hint={`${bookingBoard.startingToday.length} start today`}
+              tone="neutral"
+              to="/admin/calendar"
+            />
+          </div>
+          <MovementList
+            empty="No upcoming reservations."
+            rows={bookingBoard.upcoming.slice(0, 4).map((row) => ({
+              id: row.id,
+              title: row.reference,
+              detail: `${customerName(row)} · ${serviceLabel(row)} · ${formatDay(row.start_date)}`,
+              to: "/admin/bookings",
+            }))}
+          />
         </AdminPanel>
 
-        <div className="space-y-5">
-          <AdminPanel>
-            <SectionTitle title="Quick Actions" hint="Jump into the operational modules" />
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {[
-                { title: "Create Booking", to: "/admin/bookings", icon: Plus },
-                { title: "Add Property", to: "/admin/real-estate", icon: Home },
-                { title: "Add Vehicle", to: "/admin/vehicles", icon: Car },
-                { title: "Reservations", to: "/admin/calendar", icon: CalendarClock },
-                { title: "Customers", to: "/admin/customers", icon: Users },
-                { title: "Requests", to: "/admin/requests", icon: ClipboardList },
-              ].map((action) => (
-                <Button key={action.title} asChild variant="goldOutline" size="sm" className="h-11 justify-start">
-                  {action.to === "/admin/vehicles" ? (
-                    <Link to="/admin/vehicles">
-                      <action.icon />
-                      {action.title}
-                    </Link>
-                  ) : (
-                    <Link to="/admin/$module" params={{ module: action.to.replace("/admin/", "") }}>
-                      <action.icon />
-                      {action.title}
-                    </Link>
-                  )}
-                </Button>
-              ))}
-            </div>
-          </AdminPanel>
+        <AdminPanel>
+          <SectionTitle
+            title="Financial operations"
+            hint={
+              paymentBoard.refunded.length
+                ? `${paymentBoard.refunded.length} refunded · an approved booking is not treated as paid`
+                : "An approved booking is not treated as paid"
+            }
+            action={
+              <Button asChild variant="ghost" size="sm">
+                <AdminDestination to="/admin/payments">Open payments</AdminDestination>
+              </Button>
+            }
+          />
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Metric
+              label="Recorded"
+              value={String(paymentBoard.recorded)}
+              tone="neutral"
+              to="/admin/payments"
+            />
+            <Metric
+              label="Pending verification"
+              value={String(paymentBoard.pending.length)}
+              hint={moneyLabel(paymentBoard.pendingMoney)}
+              tone="warning"
+              to="/admin/payments"
+            />
+            <Metric
+              label="Approved payments"
+              value={String(paymentBoard.approved.length)}
+              hint={moneyLabel(paymentBoard.approvedMoney)}
+              tone="success"
+              to="/admin/payments"
+            />
+            <Metric
+              label="Rejected"
+              value={String(paymentBoard.rejected.length)}
+              hint={moneyLabel(paymentBoard.rejectedMoney)}
+              tone="danger"
+              to="/admin/payments"
+            />
+            <Metric
+              label="Outstanding balances"
+              value={moneyLabel(owing)}
+              hint={`${owing.count} bookings still owing`}
+              tone="warning"
+              to="/admin/bookings"
+            />
+          </div>
+          <MovementList
+            empty="No outstanding booking balances."
+            rows={owing.rows.slice(0, 4).map((row) => ({
+              id: row.booking.id,
+              title: row.booking.reference,
+              detail: `${money(row.balance, row.currency)} unpaid after approved payments`,
+              to: "/admin/bookings",
+            }))}
+          />
+        </AdminPanel>
 
-          <AdminPanel>
-            <SectionTitle title="Fleet Status" hint={`${vehicleRows.length} vehicles in the pool`} />
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {(
-                [
-                  ["Available", fleet.counts.available, "success"],
-                  ["Assigned", fleet.counts.assigned, "neutral"],
-                  ["Maintenance", fleet.counts.maintenance, "warning"],
-                  ["Unavailable", fleet.counts.unavailable, "danger"],
-                ] as const
-              ).map(([label, value, tone]) => (
-                <div key={label} className="rounded-md border bg-muted/40 p-3">
-                  <p className="font-display text-xl font-bold tabular-nums">{value}</p>
-                  <StatusDot label={label} tone={tone} />
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 max-h-56 space-y-2 overflow-y-auto">
-              {fleet.rows.length === 0 ? (
-                <EmptyLine text="No vehicles in the fleet yet." />
-              ) : (
-                fleet.rows.slice(0, 8).map((vehicle) => (
-                  <article key={vehicle.id} className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
+        <AdminPanel>
+          <SectionTitle
+            title="Fleet operations"
+            hint={`${vehicleRows.filter((row) => row.is_active).length} active of ${vehicleRows.length} registered`}
+            action={
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/admin/vehicles">Open fleet</Link>
+              </Button>
+            }
+          />
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Metric
+              label="Available"
+              value={String(fleet.counts.available)}
+              tone="success"
+              to="/admin/vehicles"
+            />
+            <Metric
+              label="Reserved"
+              value={String(fleet.counts.reserved)}
+              tone="warning"
+              to="/admin/vehicles"
+            />
+            <Metric
+              label="Assigned"
+              value={String(fleet.counts.assigned)}
+              tone="neutral"
+              to="/admin/vehicles"
+            />
+            <Metric
+              label="In use"
+              value={String(fleet.counts.in_use)}
+              tone="neutral"
+              to="/admin/vehicles"
+            />
+            <Metric
+              label="Maintenance"
+              value={String(fleet.counts.maintenance)}
+              tone="warning"
+              to="/admin/vehicles"
+            />
+            <Metric
+              label="Unavailable"
+              value={String(fleet.counts.unavailable)}
+              tone="danger"
+              to="/admin/vehicles"
+            />
+          </div>
+          <div className="mt-4 max-h-56 space-y-2 overflow-y-auto">
+            {fleet.rows.length === 0 ? (
+              <EmptyLine text="No vehicles are registered." />
+            ) : (
+              [...fleet.rows]
+                .sort(
+                  (a, b) =>
+                    Number(a.operationsStatus === "available") -
+                    Number(b.operationsStatus === "available"),
+                )
+                .slice(0, 8)
+                .map((vehicle) => (
+                  <article
+                    key={vehicle.id}
+                    className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2"
+                  >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">{vehicle.name}</p>
                       <p className="text-[11px] text-muted-foreground">
@@ -592,28 +785,176 @@ export function OperationsCenter() {
                       </p>
                     </div>
                     <StatusDot
-                      label={vehicle.status}
-                      tone={
-                        vehicle.status === "available"
-                          ? "success"
-                          : vehicle.status === "assigned"
-                            ? "neutral"
-                            : vehicle.status === "maintenance"
-                              ? "warning"
-                              : "danger"
-                      }
+                      label={vehicle.operationsStatus.replaceAll("_", " ")}
+                      tone={fleetTone(vehicle.operationsStatus)}
                     />
                   </article>
                 ))
-              )}
+            )}
+          </div>
+        </AdminPanel>
+
+        <AdminPanel>
+          <SectionTitle
+            title="Apartment operations"
+            hint={`${apartmentBoard.occupied} occupied today`}
+            action={
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/admin/apartments">Open apartments</Link>
+              </Button>
+            }
+          />
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Metric
+              label="Registered"
+              value={String(apartmentBoard.registered)}
+              tone="neutral"
+              to="/admin/apartments"
+            />
+            <Metric
+              label="Available"
+              value={String(apartmentBoard.available)}
+              tone="success"
+              to="/admin/apartments"
+            />
+            <Metric
+              label="Reserved"
+              value={String(apartmentBoard.reserved)}
+              tone="warning"
+              to="/admin/apartments"
+            />
+            <Metric
+              label="Maintenance"
+              value={String(apartmentBoard.maintenance)}
+              tone="warning"
+              to="/admin/apartments"
+            />
+            <Metric
+              label="Check-ins"
+              value={String(apartmentBoard.checkIns.length)}
+              tone="neutral"
+              to="/admin/apartments"
+            />
+            <Metric
+              label="Check-outs"
+              value={String(apartmentBoard.checkOuts.length)}
+              tone="neutral"
+              to="/admin/apartments"
+            />
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                Upcoming check-ins
+              </p>
+              <MovementList
+                empty="No upcoming check-ins."
+                rows={apartmentBoard.checkIns.slice(0, 4).map((row) => ({
+                  id: `in-${row.id}`,
+                  title: row.reference,
+                  detail: `${row.apartmentName} · ${row.customer} · ${formatDay(row.date)}`,
+                  to: "/admin/bookings",
+                }))}
+              />
             </div>
-          </AdminPanel>
-        </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                Upcoming check-outs
+              </p>
+              <MovementList
+                empty="No upcoming check-outs."
+                rows={apartmentBoard.checkOuts.slice(0, 4).map((row) => ({
+                  id: `out-${row.id}`,
+                  title: row.reference,
+                  detail: `${row.apartmentName} · ${row.customer} · ${formatDay(row.date)}`,
+                  to: "/admin/bookings",
+                }))}
+              />
+            </div>
+          </div>
+        </AdminPanel>
       </div>
+
+      <AdminPanel>
+        <SectionTitle
+          title="Airport transfers"
+          hint={`${transferBoard.inProgress.length} in progress`}
+          action={
+            <Button asChild variant="ghost" size="sm">
+              <AdminDestination to="/admin/transfers">Open transfers</AdminDestination>
+            </Button>
+          }
+        />
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Metric
+            label="Upcoming"
+            value={String(transferBoard.upcoming.length)}
+            tone="neutral"
+            to="/admin/transfers"
+          />
+          <Metric
+            label="Awaiting driver"
+            value={String(transferBoard.awaitingDriver.length)}
+            tone="danger"
+            to="/admin/transfers"
+          />
+          <Metric
+            label="In progress"
+            value={String(transferBoard.inProgress.length)}
+            tone="warning"
+            to="/admin/transfers"
+          />
+          <Metric
+            label="Completed"
+            value={String(transferBoard.completed.length)}
+            tone="success"
+            to="/admin/transfers"
+          />
+        </div>
+        <MovementList
+          empty="No upcoming transfers."
+          rows={transferBoard.upcoming.slice(0, 5).map((row) => ({
+            id: row.id,
+            title: row.flight_number || row.bookings?.reference || "Transfer",
+            detail: `${row.airport || "Airport"} · ${formatStamp(row.arrival_at)} · ${row.driver_name || "Driver not assigned"}`,
+            to: "/admin/transfers",
+          }))}
+        />
+      </AdminPanel>
+
+      <AdminPanel>
+        <SectionTitle title="Quick actions" hint="Jump into the operational modules" />
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { title: "Create Booking", to: "/admin/bookings", icon: Plus },
+            { title: "Add Property", to: "/admin/real-estate", icon: Home },
+            { title: "Add Vehicle", to: "/admin/vehicles", icon: Car },
+            { title: "Reservations", to: "/admin/calendar", icon: CalendarClock },
+            { title: "Customers", to: "/admin/customers", icon: Users },
+            { title: "Requests", to: "/admin/requests", icon: ClipboardList },
+          ].map((action) => (
+            <Button
+              key={action.title}
+              asChild
+              variant="goldOutline"
+              size="sm"
+              className="h-11 justify-start"
+            >
+              <AdminDestination to={action.to}>
+                <action.icon />
+                {action.title}
+              </AdminDestination>
+            </Button>
+          ))}
+        </div>
+      </AdminPanel>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)]">
         <AdminPanel>
-          <SectionTitle title="Today's Schedule" hint={`${schedule.length} movements for ${today}`} />
+          <SectionTitle
+            title="Today's Schedule"
+            hint={`${schedule.length} movements for ${today}`}
+          />
           {schedule.length === 0 ? (
             <EmptyLine text="No reservations, pickups or appointments scheduled today." />
           ) : (
@@ -627,7 +968,10 @@ export function OperationsCenter() {
                     <p className="truncate text-sm font-semibold">{item.title}</p>
                     <p className="truncate text-xs text-muted-foreground">{item.detail}</p>
                   </div>
-                  <StatusDot label={item.tone === "warning" ? "Watch" : "On plan"} tone={item.tone} />
+                  <StatusDot
+                    label={item.tone === "warning" ? "Watch" : "On plan"}
+                    tone={item.tone}
+                  />
                 </li>
               ))}
             </ol>
@@ -646,11 +990,18 @@ export function OperationsCenter() {
             <ul className="mt-4 max-h-[28rem] space-y-3 overflow-y-auto pr-1">
               {feed.map((item, index) => (
                 <li key={item.id} className="flex gap-3">
-                  <span className={cn("mt-1 size-2 shrink-0 rounded-full bg-primary", index === 0 && "animate-pulse")} />
+                  <span
+                    className={cn(
+                      "mt-1 size-2 shrink-0 rounded-full bg-primary",
+                      index === 0 && "animate-pulse",
+                    )}
+                  />
                   <div className="min-w-0">
                     <p className="text-sm font-semibold">{item.title}</p>
                     <p className="truncate text-xs text-muted-foreground">{item.detail}</p>
-                    <p className="mt-1 text-[10px] text-muted-foreground">{relativeTime(item.when)}</p>
+                    <p className="mt-1 text-[10px] text-muted-foreground">
+                      {relativeTime(item.when)}
+                    </p>
                   </div>
                 </li>
               ))}
@@ -664,7 +1015,11 @@ export function OperationsCenter() {
           <SectionTitle
             title="Recent Bookings"
             hint="Customer, service, date and status"
-            action={<Button asChild variant="ghost" size="sm"><Link to="/admin/$module" params={{ module: "bookings" }}>View bookings</Link></Button>}
+            action={
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/admin/bookings">View bookings</Link>
+              </Button>
+            }
           />
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[40rem] text-left text-sm">
@@ -687,10 +1042,16 @@ export function OperationsCenter() {
                 ) : (
                   bookingRows.slice(0, 8).map((row) => (
                     <tr key={row.id} className="border-b last:border-0">
-                      <td className="py-3 font-semibold">{row.reference}</td>
+                      <td className="py-3 font-semibold">
+                        <Link to="/admin/bookings" className="underline-offset-2 hover:underline">
+                          {row.reference}
+                        </Link>
+                      </td>
                       <td className="py-3">{customerName(row)}</td>
                       <td className="py-3">{serviceLabel(row)}</td>
-                      <td className="py-3 text-muted-foreground">{row.start_date ? formatStamp(row.start_date, false) : "—"}</td>
+                      <td className="py-3 text-muted-foreground">
+                        {row.start_date ? formatStamp(row.start_date, false) : "—"}
+                      </td>
                       <td className="py-3">
                         <StatusPill status={row.status} />
                       </td>
@@ -715,7 +1076,10 @@ export function OperationsCenter() {
                     <span className="tabular-nums font-semibold">{item.value}</span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(8, (item.value / item.max) * 100)}%` }} />
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${Math.max(8, (item.value / item.max) * 100)}%` }}
+                    />
                   </div>
                 </li>
               ))}
@@ -724,7 +1088,7 @@ export function OperationsCenter() {
           <div className="mt-5 grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-md border bg-muted/40 p-3">
               <Wrench className="size-4 text-primary" />
-              <p className="mt-2 font-semibold">{fleet.counts.assigned} vehicles on task</p>
+              <p className="mt-2 font-semibold">{fleet.onTask} vehicles on task</p>
             </div>
             <div className="rounded-md border bg-muted/40 p-3">
               <MapPinned className="size-4 text-primary" />
@@ -736,6 +1100,96 @@ export function OperationsCenter() {
         </AdminPanel>
       </div>
     </div>
+  );
+}
+
+function fleetTone(status: string): "success" | "warning" | "danger" | "neutral" {
+  if (status === "available") return "success";
+  if (status === "reserved" || status === "maintenance") return "warning";
+  if (status === "unavailable") return "danger";
+  return "neutral";
+}
+
+const AdminDestination = forwardRef<
+  HTMLAnchorElement,
+  { to: string; children?: ReactNode } & ComponentPropsWithoutRef<"a">
+>(function AdminDestination({ to, children, ...props }, ref) {
+  if (to === "/admin/bookings") {
+    return (
+      <Link ref={ref} to="/admin/bookings" {...props}>
+        {children}
+      </Link>
+    );
+  }
+  if (to === "/admin/vehicles") {
+    return (
+      <Link ref={ref} to="/admin/vehicles" {...props}>
+        {children}
+      </Link>
+    );
+  }
+  if (to === "/admin/apartments") {
+    return (
+      <Link ref={ref} to="/admin/apartments" {...props}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <Link ref={ref} to="/admin/$module" params={{ module: to.replace("/admin/", "") }} {...props}>
+      {children}
+    </Link>
+  );
+});
+
+function Metric({
+  label,
+  value,
+  hint,
+  tone,
+  to,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone: "success" | "warning" | "danger" | "neutral";
+  to: string;
+}) {
+  return (
+    <AdminDestination
+      to={to}
+      className="block rounded-md border bg-muted/40 p-3 transition hover:border-primary"
+    >
+      <p className="font-display text-xl font-bold tabular-nums leading-tight">{value}</p>
+      <div className="mt-2">
+        <StatusDot label={label} tone={tone} />
+      </div>
+      {hint ? (
+        <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{hint}</p>
+      ) : null}
+    </AdminDestination>
+  );
+}
+
+function MovementList({
+  empty,
+  rows,
+}: {
+  empty: string;
+  rows: { id: string; title: string; detail: string; to: string }[];
+}) {
+  if (!rows.length) return <EmptyLine text={empty} />;
+  return (
+    <ul className="mt-3 divide-y">
+      {rows.map((row) => (
+        <li key={row.id}>
+          <AdminDestination to={row.to} className="block py-2.5 text-sm">
+            <span className="block truncate font-semibold">{row.title}</span>
+            <span className="block truncate text-xs text-muted-foreground">{row.detail}</span>
+          </AdminDestination>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -760,5 +1214,9 @@ function SectionTitle({
 }
 
 function EmptyLine({ text }: { text: string }) {
-  return <p className="mt-6 rounded-md border border-dashed bg-muted/30 px-4 py-6 text-sm text-muted-foreground">{text}</p>;
+  return (
+    <p className="mt-6 rounded-md border border-dashed bg-muted/30 px-4 py-6 text-sm text-muted-foreground">
+      {text}
+    </p>
+  );
 }
