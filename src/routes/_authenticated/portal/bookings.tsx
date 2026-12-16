@@ -2,15 +2,65 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Search, Ticket } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { EmptyState, ErrorState, PageHeading, PanelCard, RowSkeleton } from "@/components/portal/ui";
+import {
+  EmptyState,
+  ErrorState,
+  PageHeading,
+  PanelCard,
+  RowSkeleton,
+} from "@/components/portal/ui";
 import { money, StatusPill } from "@/components/portal/status";
-import { useBookings } from "@/hooks/usePortal";
+import { useBookings, type BookingWithServices } from "@/hooks/usePortal";
+
+const SERVICE_LABEL: Record<string, string> = {
+  apartment: "Furnished apartment",
+  vehicle: "Car hire",
+  airport_transfer: "Airport transfer",
+};
+
+function detailText(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+  const record = value as Record<string, unknown>;
+  return ["pickup", "destination", "airport"].flatMap((key) =>
+    typeof record[key] === "string" && record[key].trim() ? [record[key].trim()] : [],
+  );
+}
+
+function serviceLines(booking: BookingWithServices) {
+  if (booking.booking_services.length === 0) return booking.title || "Booking";
+  return booking.booking_services
+    .map((service) => {
+      const type = SERVICE_LABEL[service.kind] ?? service.label;
+      const place = [
+        service.apartments?.name,
+        service.vehicles
+          ? [service.vehicles.name, service.vehicles.registration].filter(Boolean).join(" ")
+          : "",
+        ...detailText(service.details),
+      ].filter(Boolean);
+      return place.length ? `${type}: ${place.join(" · ")}` : type;
+    })
+    .join("; ");
+}
+
+function submittedOn(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Lusaka",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value));
+}
 
 export const Route = createFileRoute("/_authenticated/portal/bookings")({
   head: () => ({
     meta: [
       { title: "My Bookings | BKS Customer Portal" },
-      { name: "description", content: "Search, filter and review every BKS booking with references, dates, amounts and status." },
+      {
+        name: "description",
+        content:
+          "Search, filter and review every BKS booking with references, dates, amounts and status.",
+      },
       { property: "og:title", content: "My Bookings | BKS Customer Portal" },
       { property: "og:description", content: "Your complete BKS booking history in one place." },
       { property: "og:type", content: "website" },
@@ -41,7 +91,10 @@ function Bookings() {
 
       <PanelCard>
         <label className="relative block max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
           <Input
             className="pl-9"
             placeholder="Search reference, title or status"
@@ -65,37 +118,61 @@ function Bookings() {
               to="/services"
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2">Reference</th>
-                    <th className="px-3 py-2">Booking</th>
-                    <th className="px-3 py-2">Dates</th>
-                    <th className="px-3 py-2">Amount</th>
-                    <th className="px-3 py-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((b) => (
-                    <tr key={b.id} className="border-t border-border transition hover:bg-muted/40">
-                      <td className="px-3 py-3 font-mono text-xs">{b.reference}</td>
-                      <td className="px-3 py-3 font-medium">{b.title}</td>
-                      <td className="px-3 py-3 text-muted-foreground">
-                        {b.start_date ?? "TBC"}
-                        {b.end_date ? ` → ${b.end_date}` : ""}
-                      </td>
-                      <td className="px-3 py-3 tabular-nums">
-                        {money(b.total_amount, b.currency ?? "ZMW")}
-                      </td>
-                      <td className="px-3 py-3">
-                        <StatusPill status={b.status} />
-                      </td>
+            <>
+              <ul className="space-y-3 md:hidden">
+                {rows.map((b) => (
+                  <li key={b.id} className="rounded-2xl border border-border p-3">
+                    <p className="font-mono text-xs font-bold">{b.reference}</p>
+                    <p className="mt-1 text-sm font-medium">{serviceLines(b)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {b.start_date ?? "Date to be confirmed"}
+                      {b.end_date ? ` → ${b.end_date}` : ""} · Submitted {submittedOn(b.created_at)}
+                    </p>
+                    <div className="mt-2">
+                      <StatusPill status={b.status} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[46rem] text-sm">
+                  <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2">Reference</th>
+                      <th className="px-3 py-2">Service</th>
+                      <th className="px-3 py-2">Dates</th>
+                      <th className="px-3 py-2">Submitted</th>
+                      <th className="px-3 py-2">Amount</th>
+                      <th className="px-3 py-2">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {rows.map((b) => (
+                      <tr
+                        key={b.id}
+                        className="border-t border-border transition hover:bg-muted/40"
+                      >
+                        <td className="px-3 py-3 font-mono text-xs">{b.reference}</td>
+                        <td className="px-3 py-3 font-medium">{serviceLines(b)}</td>
+                        <td className="px-3 py-3 text-muted-foreground">
+                          {b.start_date ?? "TBC"}
+                          {b.end_date ? ` → ${b.end_date}` : ""}
+                        </td>
+                        <td className="px-3 py-3 text-muted-foreground">
+                          {submittedOn(b.created_at)}
+                        </td>
+                        <td className="px-3 py-3 tabular-nums">
+                          {money(b.total_amount, b.currency ?? "ZMW")}
+                        </td>
+                        <td className="px-3 py-3">
+                          <StatusPill status={b.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       </PanelCard>

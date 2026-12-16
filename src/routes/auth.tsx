@@ -5,13 +5,20 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { destinationForAccess, loadMyStaffAccess } from "@/hooks/useAdmin";
+import { safeReturnPath } from "@/lib/customer-booking";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+const RETURN_KEY = "bks-auth-redirect";
+
 export const Route = createFileRoute("/auth")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const redirectTo = safeReturnPath(typeof search.redirect === "string" ? search.redirect : null);
+    return redirectTo ? { redirect: redirectTo } : {};
+  },
   head: () => ({
     meta: [
       { title: "Sign in | BKS Customer Portal" },
@@ -21,7 +28,10 @@ export const Route = createFileRoute("/auth")({
           "Sign in or create a BKS Investment Group account to book services, upload payments and track every booking in real time.",
       },
       { property: "og:title", content: "BKS Customer Portal" },
-      { property: "og:description", content: "Book, pay and track your BKS services in one place." },
+      {
+        property: "og:description",
+        content: "Book, pay and track your BKS services in one place.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -31,6 +41,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { redirect: redirectTo } = Route.useSearch();
   const [loading, setLoading] = useState(false);
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [showSignUpPassword, setShowSignUpPassword] = useState(false);
@@ -38,17 +49,33 @@ function AuthPage() {
   const [showReset, setShowReset] = useState(false);
 
   useEffect(() => {
+    if (redirectTo) sessionStorage.setItem(RETURN_KEY, redirectTo);
+  }, [redirectTo]);
+
+  async function continueAfterAuth() {
+    const access = await loadMyStaffAccess();
+    const next = safeReturnPath(sessionStorage.getItem(RETURN_KEY));
+    sessionStorage.removeItem(RETURN_KEY);
+    if (next && !access.isStaff) {
+      window.location.assign(next);
+      return;
+    }
+    navigate({ to: destinationForAccess(access) });
+  }
+
+  useEffect(() => {
     let active = true;
     (async () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session || !active) return;
-      const access = await loadMyStaffAccess();
-      if (active) navigate({ to: destinationForAccess(access) });
+      await continueAfterAuth();
     })();
     return () => {
       active = false;
     };
-  }, [navigate]);
+    // The stored return path is read once when a session is already present.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleSignIn(e: React.FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
@@ -64,9 +91,8 @@ function AuthPage() {
       return;
     }
     toast.success("Welcome back");
-    const access = await loadMyStaffAccess();
     setLoading(false);
-    navigate({ to: destinationForAccess(access) });
+    await continueAfterAuth();
   }
 
   async function handleSignUp(e: React.FormEvent<HTMLFormElement>): Promise<void> {
@@ -89,8 +115,7 @@ function AuthPage() {
     toast.success("Account created", { description: "You can now sign in." });
     const { data: session } = await supabase.auth.getSession();
     if (!session.session) return;
-    const access = await loadMyStaffAccess();
-    navigate({ to: destinationForAccess(access) });
+    await continueAfterAuth();
   }
 
   async function handleGoogle(): Promise<void> {
@@ -102,8 +127,7 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    const access = await loadMyStaffAccess();
-    navigate({ to: destinationForAccess(access) });
+    await continueAfterAuth();
   }
 
   async function handleResetPassword(): Promise<void> {
@@ -135,11 +159,13 @@ function AuthPage() {
             Driven By <span className="text-gradient-gold">Excellence</span>
           </h1>
           <p className="mt-4 max-w-sm text-ink-foreground/70">
-            One account for bookings, payments, invoices, support chat and live status across every BKS
-            service.
+            One account for bookings, payments, invoices, support chat and live status across every
+            BKS service.
           </p>
         </div>
-        <p className="text-xs text-ink-foreground/40">© {new Date().getFullYear()} BKS Investment Group</p>
+        <p className="text-xs text-ink-foreground/40">
+          © {new Date().getFullYear()} BKS Investment Group
+        </p>
       </div>
 
       <div className="flex items-center justify-center p-6">
@@ -165,17 +191,58 @@ function AuthPage() {
                   <Input id="si-email" name="email" type="email" required autoComplete="email" />
                 </div>
                 <div className="grid gap-2">
-                  <div className="flex items-center justify-between"><Label htmlFor="si-password">Password</Label><Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => setShowReset((value) => !value)}>Forgot password?</Button></div>
-                  <div className="relative"><Input
-                    id="si-password"
-                    name="password"
-                    type={showSignInPassword ? "text" : "password"}
-                    required
-                    autoComplete="current-password"
-                    className="pr-10"
-                  /><Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0" onClick={() => setShowSignInPassword((value) => !value)} aria-label={showSignInPassword ? "Hide password" : "Show password"}>{showSignInPassword ? <EyeOff /> : <Eye />}</Button></div>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="si-password">Password</Label>
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto p-0 text-xs"
+                      onClick={() => setShowReset((value) => !value)}
+                    >
+                      Forgot password?
+                    </Button>
+                  </div>
+                  <div className="relative">
+                    <Input
+                      id="si-password"
+                      name="password"
+                      type={showSignInPassword ? "text" : "password"}
+                      required
+                      autoComplete="current-password"
+                      className="pr-10"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0"
+                      onClick={() => setShowSignInPassword((value) => !value)}
+                      aria-label={showSignInPassword ? "Hide password" : "Show password"}
+                    >
+                      {showSignInPassword ? <EyeOff /> : <Eye />}
+                    </Button>
+                  </div>
                 </div>
-                {showReset && <div className="grid gap-2 rounded-lg border bg-muted/40 p-3"><Label htmlFor="reset-email">Account email</Label><Input id="reset-email" type="email" value={resetEmail} onChange={(event) => setResetEmail(event.target.value)} placeholder="you@example.com" /><Button type="button" variant="outline" disabled={loading || !resetEmail} onClick={() => void handleResetPassword()}>Send reset link</Button></div>}
+                {showReset && (
+                  <div className="grid gap-2 rounded-lg border bg-muted/40 p-3">
+                    <Label htmlFor="reset-email">Account email</Label>
+                    <Input
+                      id="reset-email"
+                      type="email"
+                      value={resetEmail}
+                      onChange={(event) => setResetEmail(event.target.value)}
+                      placeholder="you@example.com"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={loading || !resetEmail}
+                      onClick={() => void handleResetPassword()}
+                    >
+                      Send reset link
+                    </Button>
+                  </div>
+                )}
                 <Button type="submit" variant="gold" size="lg" disabled={loading}>
                   {loading ? "Signing in…" : "Sign in"}
                 </Button>
@@ -194,15 +261,27 @@ function AuthPage() {
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="su-password">Password</Label>
-                  <div className="relative"><Input
-                    id="su-password"
-                    name="password"
-                    type={showSignUpPassword ? "text" : "password"}
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    className="pr-10"
-                  /><Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0" onClick={() => setShowSignUpPassword((value) => !value)} aria-label={showSignUpPassword ? "Hide password" : "Show password"}>{showSignUpPassword ? <EyeOff /> : <Eye />}</Button></div>
+                  <div className="relative">
+                    <Input
+                      id="su-password"
+                      name="password"
+                      type={showSignUpPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      className="pr-10"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0"
+                      onClick={() => setShowSignUpPassword((value) => !value)}
+                      aria-label={showSignUpPassword ? "Hide password" : "Show password"}
+                    >
+                      {showSignUpPassword ? <EyeOff /> : <Eye />}
+                    </Button>
+                  </div>
                 </div>
                 <Button type="submit" variant="gold" size="lg" disabled={loading}>
                   {loading ? "Creating account…" : "Create account"}

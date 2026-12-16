@@ -18,7 +18,12 @@ export type Apartment = Tables<"apartments">;
 export type Vehicle = Tables<"vehicles">;
 export type Profile = Tables<"profiles">;
 
-export type BookingWithServices = Booking & { booking_services: BookingService[] };
+export type BookingWithServices = Booking & {
+  booking_services: (BookingService & {
+    apartments: { name: string; city: string | null } | null;
+    vehicles: { name: string; registration: string | null } | null;
+  })[];
+};
 
 export function useCurrentUser() {
   return useQuery({
@@ -65,7 +70,7 @@ export function useBookings() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("*, booking_services(*, apartments(*))")
+        .select("*, booking_services(*, apartments(name, city), vehicles(name, registration))")
         .eq("user_id", user!.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -320,15 +325,13 @@ export function useSupportThread() {
         attachment_path = path;
         attachment_name = attachment.name;
       }
-      const { error } = await supabase
-        .from("messages")
-        .insert({
-          conversation_id: conversationId,
-          sender_id: user.id,
-          body,
-          attachment_path,
-          attachment_name,
-        });
+      const { error } = await supabase.from("messages").insert({
+        conversation_id: conversationId,
+        sender_id: user.id,
+        body,
+        attachment_path,
+        attachment_name,
+      });
       if (error) throw error;
       await supabase
         .from("conversations")

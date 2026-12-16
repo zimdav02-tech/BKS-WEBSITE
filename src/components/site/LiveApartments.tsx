@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Building2 } from "lucide-react";
 import { useRealtimeInvalidate } from "@/hooks/useRealtime";
 import { supabase } from "@/integrations/supabase/client";
@@ -82,6 +83,19 @@ export function LiveApartments() {
                   {apartment.bedrooms} bedroom{apartment.bedrooms === 1 ? "" : "s"} ·{" "}
                   {money(apartment.nightly_rate)} / night
                 </p>
+                {apartment.is_active &&
+                  apartment.availability !== "maintenance" &&
+                  apartment.availability !== "unavailable" && (
+                    <Link
+                      to="/services/$slug"
+                      params={{ slug: "furnished-apartments" }}
+                      search={{ apartment: apartment.id }}
+                      hash="book"
+                      className="mt-3 inline-flex h-11 items-center text-sm font-semibold text-foreground underline-offset-2 hover:underline"
+                    >
+                      Book this apartment
+                    </Link>
+                  )}
               </div>
             </article>
           );

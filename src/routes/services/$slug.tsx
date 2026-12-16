@@ -7,11 +7,23 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { ServiceBooking } from "@/components/booking/ServiceBooking";
+import { FleetAvailability } from "@/components/site/FleetAvailability";
 import { LiveApartments } from "@/components/site/LiveApartments";
 import { PageHero, SiteLayout } from "@/components/site/SiteLayout";
 import { getService } from "@/data/services";
 
+const BOOKABLE = {
+  "furnished-apartments": "apartment",
+  "car-hire": "vehicle",
+  "airport-shuttle": "airport_transfer",
+} as const;
+
 export const Route = createFileRoute("/services/$slug")({
+  validateSearch: (search: Record<string, unknown>): { apartment?: string; vehicle?: string } => ({
+    apartment: typeof search.apartment === "string" ? search.apartment : undefined,
+    vehicle: typeof search.vehicle === "string" ? search.vehicle : undefined,
+  }),
   loader: ({ params }) => {
     const service = getService(params.slug);
     if (!service) throw notFound();
@@ -45,7 +57,9 @@ export const Route = createFileRoute("/services/$slug")({
 
 function ServiceDetail() {
   const { slug } = Route.useParams();
+  const { apartment, vehicle } = Route.useSearch();
   const service = getService(slug)!;
+  const bookingKind = BOOKABLE[slug as keyof typeof BOOKABLE];
 
   return (
     <SiteLayout>
@@ -89,18 +103,33 @@ function ServiceDetail() {
             </>
           )}
           <p className="mt-4 text-sm text-muted-foreground">
-            Sign in to submit a request. You'll get a booking reference, live status updates and an
-            invoice in your dashboard.
+            {bookingKind
+              ? "Sign in and submit the form below. The booking stays pending until the team reviews it. Payment is confirmed separately."
+              : "Sign in to submit a request. You'll get a booking reference, live status updates and an invoice in your dashboard."}
           </p>
-          <Button asChild variant="gold" className="mt-6 w-full">
-            <Link to="/auth">Book this service</Link>
-          </Button>
+          {bookingKind ? (
+            <Button asChild variant="gold" className="mt-6 w-full">
+              <a href="#book">Book this service</a>
+            </Button>
+          ) : (
+            <Button asChild variant="gold" className="mt-6 w-full">
+              <Link to="/auth">Book this service</Link>
+            </Button>
+          )}
           <Button asChild variant="goldOutline" className="mt-3 w-full">
             <Link to="/contact">Request a quote</Link>
           </Button>
         </aside>
       </section>
       {slug === "furnished-apartments" && <LiveApartments />}
+      {slug === "car-hire" && (
+        <section className="container-bks pb-8">
+          <FleetAvailability />
+        </section>
+      )}
+      {bookingKind && (
+        <ServiceBooking kind={bookingKind} presetApartment={apartment} presetVehicle={vehicle} />
+      )}
     </SiteLayout>
   );
 }
