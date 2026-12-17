@@ -15,10 +15,13 @@ import { cn } from "@/lib/utils";
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const unread = useUnreadCount();
+  const { roles } = useMyRoles();
+  const fieldWorker = (roles ?? []).some((role) => role === "driver" || role === "housekeeping");
+  const items = portalNav.filter((item) => item.to !== "/portal/assignments" || fieldWorker);
 
   return (
     <nav aria-label="Portal sections" className="space-y-1">
-      {portalNav.map((item) => {
+      {items.map((item) => {
         const active = pathname === item.to;
         return (
           <Link

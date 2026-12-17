@@ -1,4 +1,6 @@
 import {
+  Briefcase,
+  ClipboardList,
   Headphones,
   LayoutDashboard,
   type LucideIcon,
@@ -15,6 +17,8 @@ export const portalNav: NavItem[] = [
   { title: "My Bookings", to: "/portal/bookings", icon: Ticket },
   { title: "Airport Transfers", to: "/portal/transfers", icon: PlaneLanding },
   { title: "Support", to: "/portal/support", icon: Headphones },
+  { title: "Employment", to: "/portal/employment", icon: Briefcase },
+  { title: "Assigned work", to: "/portal/assignments", icon: ClipboardList },
 ];
 
 export const mobileNav: NavItem[] = portalNav;

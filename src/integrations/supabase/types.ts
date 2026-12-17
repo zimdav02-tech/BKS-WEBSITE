@@ -235,6 +235,105 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_notes: {
+        Row: {
+          author_id: string
+          body: string
+          booking_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          booking_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          booking_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      employee_profiles: {
+        Row: {
+          application_note: string | null
+          created_at: string
+          department: Database["public"]["Enums"]["staff_department"] | null
+          employment_status: string
+          requested_role: Database["public"]["Enums"]["app_role"] | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_note: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          application_note?: string | null
+          created_at?: string
+          department?: Database["public"]["Enums"]["staff_department"] | null
+          employment_status?: string
+          requested_role?: Database["public"]["Enums"]["app_role"] | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_note?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          application_note?: string | null
+          created_at?: string
+          department?: Database["public"]["Enums"]["staff_department"] | null
+          employment_status?: string
+          requested_role?: Database["public"]["Enums"]["app_role"] | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_note?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      work_assignments: {
+        Row: {
+          assignee_id: string
+          booking_id: string
+          booking_service_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          readiness: string
+          transfer_id: string | null
+        }
+        Insert: {
+          assignee_id: string
+          booking_id: string
+          booking_service_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          readiness?: string
+          transfer_id?: string | null
+        }
+        Update: {
+          assignee_id?: string
+          booking_id?: string
+          booking_service_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          readiness?: string
+          transfer_id?: string | null
+        }
+        Relationships: []
+      }
       booking_services: {
         Row: {
           amount: number
@@ -860,6 +959,49 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      record_staff_action: {
+        Args: {
+          _action: string
+          _details?: Json
+          _entity_id?: string | null
+          _entity_type?: string | null
+        }
+        Returns: string
+      }
+      review_employee_application: {
+        Args: {
+          _decision: string
+          _department: Database["public"]["Enums"]["staff_department"]
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: Json
+      }
+      submit_employee_application: {
+        Args: {
+          _department: Database["public"]["Enums"]["staff_department"]
+          _note?: string | null
+          _requested_role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: Json
+      }
+      assign_work: {
+        Args: {
+          _assignee_id: string
+          _booking_id?: string | null
+          _booking_service_id?: string | null
+          _kind: string
+          _transfer_id?: string | null
+        }
+        Returns: string
+      }
+      set_employee_department: {
+        Args: {
+          _department: Database["public"]["Enums"]["staff_department"]
+          _user_id: string
+        }
+        Returns: Json
+      }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       notify_staff: {
         Args: {
@@ -921,6 +1063,7 @@ export type Database = {
         | "real_estate"
         | "tour"
         | "other"
+      staff_department: "administration" | "finance" | "operations" | "support" | "housekeeping"
       service_kind:
         | "apartment"
         | "vehicle"
@@ -1120,6 +1263,7 @@ export const Constants = {
         "tour",
         "other",
       ],
+      staff_department: ["administration", "finance", "operations", "support", "housekeeping"],
       service_kind: [
         "apartment",
         "vehicle",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { canAccessConsole } from "@/lib/access";
 
 export type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -13,10 +14,14 @@ export const STAFF_ROLES: AppRole[] = [
   "operations",
 ];
 
+export type EmploymentStatus = "pending" | "approved" | "rejected" | "suspended";
+
 export type StaffAccess = {
   roles: AppRole[];
   isStaff: boolean;
   isSuperAdmin: boolean;
+  employmentStatus: EmploymentStatus | null;
+  department: string | null;
 };
 
 export function destinationForAccess(access: StaffAccess): "/admin" | "/portal" {
@@ -31,7 +36,13 @@ export function destinationForAccess(access: StaffAccess): "/admin" | "/portal" 
 export async function loadMyStaffAccess(): Promise<StaffAccess> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) {
-    return { roles: [], isStaff: false, isSuperAdmin: false };
+    return {
+      roles: [],
+      isStaff: false,
+      isSuperAdmin: false,
+      employmentStatus: null,
+      department: null,
+    };
   }
 
   const { error: claimError } = await supabase.rpc("ensure_designated_super_admin");
@@ -48,10 +59,22 @@ export async function loadMyStaffAccess(): Promise<StaffAccess> {
   }
 
   const roles = (data ?? []).map((row) => row.role as AppRole);
+  const employment = await supabase
+    .from("employee_profiles")
+    .select("employment_status, department")
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  const employmentMissing =
+    !!employment.error && /employee_profiles|schema cache|PGRST/i.test(employment.error.message);
+  const employmentStatus = employmentMissing
+    ? null
+    : ((employment.data?.employment_status as EmploymentStatus | undefined) ?? null);
   return {
     roles,
-    isStaff: roles.some((role) => STAFF_ROLES.includes(role)),
+    isStaff: canAccessConsole(roles, employmentStatus),
     isSuperAdmin: roles.includes("super_admin"),
+    employmentStatus,
+    department: employmentMissing ? null : (employment.data?.department ?? null),
   };
 }
 
@@ -74,6 +97,7 @@ export function useMyRoles() {
     loading: access === null,
     isSuperAdmin: !!access?.isSuperAdmin,
     isStaff: !!access?.isStaff,
+    employmentStatus: access?.employmentStatus ?? null,
+    department: access?.department ?? null,
   };
 }
-

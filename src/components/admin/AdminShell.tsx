@@ -11,6 +11,8 @@ import { useMyRoles } from "@/hooks/useAdmin";
 import { activeNavTarget } from "@/lib/admin-nav";
 import { AdminSearch } from "./AdminSearch";
 import { adminNav } from "./admin-config";
+import { navItemVisible } from "@/lib/access";
+import type { AppRole } from "@/hooks/useAdmin";
 import { cn } from "@/lib/utils";
 
 const INACTIVITY_LIMIT = 15 * 60 * 1000;
@@ -18,15 +20,18 @@ const INACTIVITY_LIMIT = 15 * 60 * 1000;
 function AdminNavigation({
   collapsed,
   onNavigate,
+  roles,
 }: {
   collapsed: boolean;
   onNavigate?: () => void;
+  roles: AppRole[] | null;
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const sections = useMemo(() => [...new Set(adminNav.map((item) => item.section))], []);
+  const visible = useMemo(() => adminNav.filter((item) => navItemVisible(item.to, roles)), [roles]);
+  const sections = useMemo(() => [...new Set(visible.map((item) => item.section))], [visible]);
   const activeTo = activeNavTarget(
     pathname,
-    adminNav.map((item) => item.to),
+    visible.map((item) => item.to),
   );
   return (
     <nav aria-label="Admin modules" className="space-y-5">
@@ -44,7 +49,7 @@ function AdminNavigation({
             {section}
           </p>
           <div className="space-y-1">
-            {adminNav
+            {visible
               .filter((item) => item.section === section)
               .map((item) => {
                 const active = item.to === activeTo;
@@ -158,7 +163,7 @@ export function AdminShell() {
           </Link>
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-5">
-          <AdminNavigation collapsed={collapsed} />
+          <AdminNavigation collapsed={collapsed} roles={roles} />
         </div>
         <div className="border-t border-sidebar-border p-3">
           <Button
@@ -197,7 +202,11 @@ export function AdminShell() {
                   <SheetTitle>BKS Command Centre</SheetTitle>
                 </SheetHeader>
                 <div className="min-h-0 flex-1 overflow-y-auto p-3">
-                  <AdminNavigation collapsed={false} onNavigate={() => setMobileOpen(false)} />
+                  <AdminNavigation
+                    collapsed={false}
+                    roles={roles}
+                    onNavigate={() => setMobileOpen(false)}
+                  />
                 </div>
                 <div className="border-t p-3">
                   <Button

@@ -344,6 +344,15 @@ export function useUpdatePayment() {
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: Tables<"payments">["status"] }) => {
       const { data: auth } = await supabase.auth.getUser();
+      const { data: roleRows, error: roleError } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", auth.user?.id ?? "");
+      if (roleError) throw roleError;
+      const allowed = (roleRows ?? []).some((row) =>
+        ["super_admin", "admin", "finance"].includes(row.role),
+      );
+      if (!allowed) throw new Error("Only Finance, Admin, or Super Admin can review a payment.");
       const { error } = await supabase
         .from("payments")
         .update({
@@ -418,12 +427,22 @@ export function useAddBookingNote() {
       reference: string;
       note: string;
     }) => {
-      await logAudit({
-        action: "booking.note",
-        entityType: "bookings",
-        entityId: id,
-        details: { reference, note },
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Sign in required.");
+      const inserted = await supabase.from("booking_notes").insert({
+        booking_id: id,
+        author_id: auth.user.id,
+        body: note,
       });
+      if (inserted.error) {
+        if (!/booking_notes|schema cache|PGRST/i.test(inserted.error.message)) throw inserted.error;
+        await logAudit({
+          action: "booking.note",
+          entityType: "bookings",
+          entityId: id,
+          details: { reference, note },
+        });
+      }
     },
     onSuccess: () => {
       toast.success("Internal note added");
