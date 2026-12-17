@@ -3,6 +3,7 @@ import { Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AdminPageHeading, AdminPanel } from "@/components/admin/AdminUI";
 import { EmployeeAdmin } from "@/components/admin/EmployeeAdmin";
+import { TransfersDashboard } from "@/components/admin/TransfersDashboard";
 import { moduleDetails } from "@/components/admin/admin-config";
 
 const LIVE_HINT: Record<
@@ -13,11 +14,6 @@ const LIVE_HINT: Record<
     note: "Payment checks that are already recorded sit on the booking.",
     to: "/admin/bookings",
     label: "Open bookings",
-  },
-  transfers: {
-    note: "Today's transfers are listed on the operations centre.",
-    to: "/admin/operations",
-    label: "Open operations",
   },
   calendar: {
     note: "Today's schedule is listed on the operations centre.",
@@ -59,6 +55,7 @@ function AdminModulePage() {
   if (!module) return null;
   const hint = LIVE_HINT[key];
   if (key === "employees") return <EmployeeAdmin />;
+  if (key === "transfers") return <TransfersDashboard />;
 
   return (
     <div className="space-y-7">
