@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AdminPageHeading, AdminPanel } from "@/components/admin/AdminUI";
+import { EmployeeAdmin } from "@/components/admin/EmployeeAdmin";
 import { moduleDetails } from "@/components/admin/admin-config";
 
 const LIVE_HINT: Record<
@@ -57,6 +58,7 @@ function AdminModulePage() {
   const module = moduleDetails[key];
   if (!module) return null;
   const hint = LIVE_HINT[key];
+  if (key === "employees") return <EmployeeAdmin />;
 
   return (
     <div className="space-y-7">

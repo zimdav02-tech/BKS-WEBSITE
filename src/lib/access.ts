@@ -1,0 +1,87 @@
+import type { Database } from "@/integrations/supabase/types";
+
+export type AppRole = Database["public"]["Enums"]["app_role"];
+
+export const CONSOLE_ROLES = [
+  "super_admin",
+  "admin",
+  "manager",
+  "finance",
+  "operations",
+  "support",
+] as const satisfies readonly AppRole[];
+
+const FULL_CONSOLE = new Set<AppRole>(["super_admin", "admin"]);
+
+const NAV_ROLES: Record<string, readonly AppRole[]> = {
+  "/admin": CONSOLE_ROLES,
+  "/admin/operations": ["super_admin", "admin", "manager", "operations"],
+  "/admin/executive": ["super_admin", "admin", "manager", "finance"],
+  "/admin/bookings": CONSOLE_ROLES,
+  "/admin/apartments": ["super_admin", "admin", "manager", "operations"],
+  "/admin/vehicles": ["super_admin", "admin", "manager", "operations"],
+  "/admin/transfers": ["super_admin", "admin", "manager", "operations", "support"],
+  "/admin/calendar": ["super_admin", "admin", "manager", "operations"],
+  "/admin/real-estate": ["super_admin", "admin", "manager", "operations"],
+  "/admin/construction": ["super_admin", "admin", "manager", "operations"],
+  "/admin/logistics": ["super_admin", "admin", "manager", "operations", "support", "finance"],
+  "/admin/get-cash": ["super_admin", "admin", "finance"],
+  "/admin/customers": CONSOLE_ROLES,
+  "/admin/payments": ["super_admin", "admin", "finance", "manager"],
+  "/admin/support": ["super_admin", "admin", "manager", "operations", "support"],
+  "/admin/employees": ["super_admin", "admin", "manager"],
+  "/admin/reports": ["super_admin", "admin", "finance"],
+  "/admin/cms": ["super_admin", "admin"],
+  "/admin/notifications": ["super_admin", "admin", "support", "operations", "manager"],
+  "/admin/audit-logs": ["super_admin", "admin", "finance"],
+  "/admin/settings": ["super_admin", "admin"],
+};
+
+export function hasAnyRole(
+  roles: readonly AppRole[] | null | undefined,
+  allowed: readonly AppRole[],
+) {
+  return (roles ?? []).some((role) => allowed.includes(role));
+}
+
+export function employmentBlocksStaff(status: string | null | undefined) {
+  return status === "pending" || status === "rejected" || status === "suspended";
+}
+
+export function canAccessConsole(
+  roles: readonly AppRole[] | null | undefined,
+  status?: string | null,
+) {
+  return hasAnyRole(roles, CONSOLE_ROLES) && !employmentBlocksStaff(status);
+}
+
+export function canVerifyPayments(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "finance"]);
+}
+
+export function canManageBookings(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager", "operations"]);
+}
+
+export function canAddBookingNote(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager", "operations", "support"]);
+}
+
+export function canReviewEmployees(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin"]);
+}
+
+export function canAssignWork(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager", "operations"]);
+}
+
+export function isFieldRole(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["driver", "housekeeping"]) && !canAccessConsole(roles);
+}
+
+export function navItemVisible(path: string, roles: readonly AppRole[] | null | undefined) {
+  if (hasAnyRole(roles, [...FULL_CONSOLE])) return true;
+  const allowed = NAV_ROLES[path];
+  if (!allowed) return false;
+  return hasAnyRole(roles, allowed);
+}

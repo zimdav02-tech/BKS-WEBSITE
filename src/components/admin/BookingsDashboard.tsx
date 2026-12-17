@@ -39,6 +39,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AdminPanel, AdminSkeleton } from "@/components/admin/AdminUI";
 import { StatusPill, money } from "@/components/portal/status";
 import { useMyRoles } from "@/hooks/useAdmin";
+import { canAddBookingNote, canManageBookings } from "@/lib/access";
 import {
   useAddBookingNote,
   useAdminActivity,
@@ -876,6 +877,9 @@ function BookingDetail({
   const assignService = useUpdateBookingService();
   const updateTransfer = useUpdateTransfer();
   const addNote = useAddBookingNote();
+  const { roles } = useMyRoles();
+  const manageBookings = canManageBookings(roles);
+  const writeNotes = canAddBookingNote(roles);
   const [statusDraft, setStatusDraft] = useState(booking.status);
   const [startDate, setStartDate] = useState(booking.start_date ?? "");
   const [endDate, setEndDate] = useState(booking.end_date ?? "");
@@ -886,25 +890,49 @@ function BookingDetail({
   const history = useQuery({
     queryKey: ["admin", "booking-history", booking.id],
     queryFn: async () => {
-      const [{ data: audits, error: auditError }, { data: events, error: eventError }] =
-        await Promise.all([
-          supabase
-            .from("audit_logs")
-            .select("*")
-            .eq("entity_type", "bookings")
-            .eq("entity_id", booking.id)
-            .order("created_at", { ascending: false })
-            .limit(40),
-          supabase
-            .from("activity_events")
-            .select("*")
-            .eq("user_id", booking.user_id)
-            .order("created_at", { ascending: false })
-            .limit(40),
-        ]);
-      if (auditError) throw auditError;
+      const [
+        { data: audits, error: auditError },
+        { data: events, error: eventError },
+        notesResult,
+      ] = await Promise.all([
+        supabase
+          .from("audit_logs")
+          .select("*")
+          .eq("entity_type", "bookings")
+          .eq("entity_id", booking.id)
+          .order("created_at", { ascending: false })
+          .limit(40),
+        supabase
+          .from("activity_events")
+          .select("*")
+          .eq("user_id", booking.user_id)
+          .order("created_at", { ascending: false })
+          .limit(40),
+        supabase
+          .from("booking_notes")
+          .select("id, body, created_at")
+          .eq("booking_id", booking.id)
+          .order("created_at", { ascending: false })
+          .limit(40),
+      ]);
       if (eventError) throw eventError;
-      const auditRows = (audits ?? []).map((row) => ({
+      const noteRows =
+        notesResult.error && /booking_notes|schema cache|PGRST/i.test(notesResult.error.message)
+          ? []
+          : (notesResult.data ?? []).map((row) => ({
+              id: row.id,
+              at: row.created_at,
+              title: "Internal note",
+              detail: row.body,
+            }));
+      if (
+        notesResult.error &&
+        noteRows.length === 0 &&
+        !/booking_notes|schema cache|PGRST/i.test(notesResult.error.message)
+      ) {
+        throw notesResult.error;
+      }
+      const auditRows = (auditError ? [] : (audits ?? [])).map((row) => ({
         id: row.id,
         at: row.created_at,
         title: auditTitle(row.action),
@@ -918,7 +946,7 @@ function BookingDetail({
           title: event.title,
           detail: event.description ?? "",
         }));
-      return [...auditRows, ...eventRows].sort((a, b) => (a.at < b.at ? 1 : -1));
+      return [...noteRows, ...auditRows, ...eventRows].sort((a, b) => (a.at < b.at ? 1 : -1));
     },
   });
 
@@ -1065,206 +1093,215 @@ function BookingDetail({
             ))}
           </ul>
         )}
-        <Textarea
-          className="mt-3"
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          placeholder="Add an internal note"
-          aria-label="Internal note"
-        />
-        <Button
-          className="mt-2"
-          size="sm"
-          variant="outline"
-          disabled={!note.trim() || addNote.isPending}
-          onClick={() => {
-            addNote.mutate(
-              { id: booking.id, reference: booking.reference, note: note.trim() },
-              { onSuccess: () => setNote("") },
-            );
-          }}
-        >
-          Add internal note
-        </Button>
+        {writeNotes && (
+          <>
+            <Textarea
+              className="mt-3"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="Add an internal note"
+              aria-label="Internal note"
+            />
+            <Button
+              className="mt-2"
+              size="sm"
+              variant="outline"
+              disabled={!note.trim() || addNote.isPending}
+              onClick={() => {
+                addNote.mutate(
+                  { id: booking.id, reference: booking.reference, note: note.trim() },
+                  { onSuccess: () => setNote("") },
+                );
+              }}
+            >
+              Add internal note
+            </Button>
+          </>
+        )}
       </DetailBlock>
 
-      <DetailBlock title="Admin actions">
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={busy || booking.status === "approved"}
-            onClick={() => applyStatus("approved")}
-          >
-            Confirm
-          </Button>
-          {confirmReject ? (
+      {manageBookings && (
+        <DetailBlock title="Admin actions">
+          <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
-              variant="destructive"
-              disabled={busy}
-              onClick={() => applyStatus("cancelled", "booking.reject")}
+              disabled={busy || booking.status === "approved"}
+              onClick={() => applyStatus("approved")}
             >
-              Confirm reject
+              Confirm
             </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={busy || booking.status === "cancelled"}
-              onClick={() => setConfirmReject(true)}
-            >
-              Reject
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy || booking.status === "cancelled"}
-            onClick={() => applyStatus("cancelled", "booking.cancel")}
-          >
-            Cancel
-          </Button>
-        </div>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <Select
-            value={statusDraft}
-            onValueChange={(value) => setStatusDraft(value as BookingStatus)}
-          >
-            <SelectTrigger aria-label="Update status">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUSES.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy || statusDraft === booking.status}
-            onClick={() => applyStatus(statusDraft)}
-          >
-            Update status
-          </Button>
-        </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <Input
-            type="date"
-            value={startDate}
-            onChange={(event) => setStartDate(event.target.value)}
-            aria-label="Reschedule start date"
-          />
-          <Input
-            type="date"
-            value={endDate}
-            onChange={(event) => setEndDate(event.target.value)}
-            aria-label="Reschedule end date"
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy || (!!startDate && !!endDate && endDate < startDate)}
-            onClick={saveSchedule}
-          >
-            Reschedule
-          </Button>
-        </div>
-        {startDate && endDate && endDate < startDate && (
-          <p className="mt-2 text-xs text-destructive">
-            End date must be on or after the start date.
-          </p>
-        )}
-
-        <div className="mt-4 space-y-3">
-          {(booking.booking_services ?? []).map((service) => (
-            <div key={service.id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <p className="text-sm font-semibold sm:col-span-2">{service.label}</p>
-              {(service.kind === "apartment" || service.apartment_id) && (
-                <Select
-                  value={service.apartment_id ?? "none"}
-                  onValueChange={(value) =>
-                    assignService.mutate({
-                      id: service.id,
-                      bookingId: booking.id,
-                      reference: booking.reference,
-                      patch: { apartment_id: value === "none" ? null : value },
-                    })
-                  }
-                >
-                  <SelectTrigger aria-label={`Assign property for ${service.label}`}>
-                    <SelectValue placeholder="Property" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Unassigned property</SelectItem>
-                    {apartments.map((apartment) => (
-                      <SelectItem key={apartment.id} value={apartment.id}>
-                        {apartment.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              {(service.kind === "vehicle" ||
-                service.kind === "airport_transfer" ||
-                service.vehicle_id) && (
-                <Select
-                  value={service.vehicle_id ?? "none"}
-                  onValueChange={(value) =>
-                    assignService.mutate({
-                      id: service.id,
-                      bookingId: booking.id,
-                      reference: booking.reference,
-                      patch: { vehicle_id: value === "none" ? null : value },
-                    })
-                  }
-                >
-                  <SelectTrigger aria-label={`Assign vehicle for ${service.label}`}>
-                    <SelectValue placeholder="Vehicle" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Unassigned vehicle</SelectItem>
-                    {vehicles.map((vehicle) => (
-                      <SelectItem key={vehicle.id} value={vehicle.id}>
-                        {vehicle.registration
-                          ? `${vehicle.name} (${vehicle.registration})`
-                          : vehicle.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          ))}
-          {transfers.map((transfer) => (
-            <div key={transfer.id} className="flex flex-col gap-2 sm:flex-row">
-              <Input
-                value={drivers[transfer.id] ?? ""}
-                onChange={(event) =>
-                  setDrivers((current) => ({ ...current, [transfer.id]: event.target.value }))
-                }
-                placeholder="Assigned driver"
-                aria-label="Assigned driver"
-              />
+            {confirmReject ? (
               <Button
                 size="sm"
-                variant="outline"
+                variant="destructive"
                 disabled={busy}
-                onClick={() =>
-                  updateTransfer.mutate({
-                    id: transfer.id,
-                    patch: { driver_name: drivers[transfer.id]?.trim() || null },
-                  })
-                }
+                onClick={() => applyStatus("cancelled", "booking.reject")}
               >
-                Assign staff
+                Confirm reject
               </Button>
-            </div>
-          ))}
-        </div>
-      </DetailBlock>
+            ) : (
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={busy || booking.status === "cancelled"}
+                onClick={() => setConfirmReject(true)}
+              >
+                Reject
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || booking.status === "cancelled"}
+              onClick={() => applyStatus("cancelled", "booking.cancel")}
+            >
+              Cancel
+            </Button>
+          </div>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Select
+              value={statusDraft}
+              onValueChange={(value) => setStatusDraft(value as BookingStatus)}
+            >
+              <SelectTrigger aria-label="Update status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUSES.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || statusDraft === booking.status}
+              onClick={() => applyStatus(statusDraft)}
+            >
+              Update status
+            </Button>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <Input
+              type="date"
+              value={startDate}
+              onChange={(event) => setStartDate(event.target.value)}
+              aria-label="Reschedule start date"
+            />
+            <Input
+              type="date"
+              value={endDate}
+              onChange={(event) => setEndDate(event.target.value)}
+              aria-label="Reschedule end date"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || (!!startDate && !!endDate && endDate < startDate)}
+              onClick={saveSchedule}
+            >
+              Reschedule
+            </Button>
+          </div>
+          {startDate && endDate && endDate < startDate && (
+            <p className="mt-2 text-xs text-destructive">
+              End date must be on or after the start date.
+            </p>
+          )}
+
+          <div className="mt-4 space-y-3">
+            {(booking.booking_services ?? []).map((service) => (
+              <div
+                key={service.id}
+                className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+              >
+                <p className="text-sm font-semibold sm:col-span-2">{service.label}</p>
+                {(service.kind === "apartment" || service.apartment_id) && (
+                  <Select
+                    value={service.apartment_id ?? "none"}
+                    onValueChange={(value) =>
+                      assignService.mutate({
+                        id: service.id,
+                        bookingId: booking.id,
+                        reference: booking.reference,
+                        patch: { apartment_id: value === "none" ? null : value },
+                      })
+                    }
+                  >
+                    <SelectTrigger aria-label={`Assign property for ${service.label}`}>
+                      <SelectValue placeholder="Property" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Unassigned property</SelectItem>
+                      {apartments.map((apartment) => (
+                        <SelectItem key={apartment.id} value={apartment.id}>
+                          {apartment.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {(service.kind === "vehicle" ||
+                  service.kind === "airport_transfer" ||
+                  service.vehicle_id) && (
+                  <Select
+                    value={service.vehicle_id ?? "none"}
+                    onValueChange={(value) =>
+                      assignService.mutate({
+                        id: service.id,
+                        bookingId: booking.id,
+                        reference: booking.reference,
+                        patch: { vehicle_id: value === "none" ? null : value },
+                      })
+                    }
+                  >
+                    <SelectTrigger aria-label={`Assign vehicle for ${service.label}`}>
+                      <SelectValue placeholder="Vehicle" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Unassigned vehicle</SelectItem>
+                      {vehicles.map((vehicle) => (
+                        <SelectItem key={vehicle.id} value={vehicle.id}>
+                          {vehicle.registration
+                            ? `${vehicle.name} (${vehicle.registration})`
+                            : vehicle.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+            ))}
+            {transfers.map((transfer) => (
+              <div key={transfer.id} className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  value={drivers[transfer.id] ?? ""}
+                  onChange={(event) =>
+                    setDrivers((current) => ({ ...current, [transfer.id]: event.target.value }))
+                  }
+                  placeholder="Assigned driver"
+                  aria-label="Assigned driver"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    updateTransfer.mutate({
+                      id: transfer.id,
+                      patch: { driver_name: drivers[transfer.id]?.trim() || null },
+                    })
+                  }
+                >
+                  Assign staff
+                </Button>
+              </div>
+            ))}
+          </div>
+        </DetailBlock>
+      )}
 
       <DetailBlock title="Booking history">
         {history.isLoading ? (

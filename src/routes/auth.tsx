@@ -175,7 +175,13 @@ function AuthPage() {
           </Link>
           <h2 className="mt-6 font-display text-3xl font-bold">Customer portal</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Sign in to manage your bookings, or create a new account.
+            Sign in to manage your bookings, or create a new account. An employee application is a
+            separate step and does not grant staff access.
+          </p>
+          <p className="mt-2 text-sm">
+            <Link to="/auth" search={{ redirect: "/portal/employment" }} className="underline">
+              Apply to work at BKS
+            </Link>
           </p>
 
           <Tabs defaultValue="signin" className="mt-8">

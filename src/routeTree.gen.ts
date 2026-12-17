@@ -26,7 +26,9 @@ import { Route as AuthenticatedAdminExecutiveRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminOperationsRouteImport } from './routes/_authenticated/admin/operations'
 import { Route as AuthenticatedAdminVehiclesRouteImport } from './routes/_authenticated/admin/vehicles'
 import { Route as AuthenticatedPortalIndexRouteImport } from './routes/_authenticated/portal/index'
+import { Route as AuthenticatedPortalAssignmentsRouteImport } from './routes/_authenticated/portal/assignments'
 import { Route as AuthenticatedPortalBookingsRouteImport } from './routes/_authenticated/portal/bookings'
+import { Route as AuthenticatedPortalEmploymentRouteImport } from './routes/_authenticated/portal/employment'
 import { Route as AuthenticatedPortalItineraryRouteImport } from './routes/_authenticated/portal/itinerary'
 import { Route as AuthenticatedPortalSupportRouteImport } from './routes/_authenticated/portal/support'
 import { Route as AuthenticatedPortalTransfersRouteImport } from './routes/_authenticated/portal/transfers'
@@ -122,10 +124,22 @@ const AuthenticatedPortalIndexRoute =
     path: '/portal/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPortalAssignmentsRoute =
+  AuthenticatedPortalAssignmentsRouteImport.update({
+    id: '/portal/assignments',
+    path: '/portal/assignments',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPortalBookingsRoute =
   AuthenticatedPortalBookingsRouteImport.update({
     id: '/portal/bookings',
     path: '/portal/bookings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPortalEmploymentRoute =
+  AuthenticatedPortalEmploymentRouteImport.update({
+    id: '/portal/employment',
+    path: '/portal/employment',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedPortalItineraryRoute =
@@ -162,7 +176,9 @@ export interface FileRoutesByFullPath {
   '/admin/executive': typeof AuthenticatedAdminExecutiveRoute
   '/admin/operations': typeof AuthenticatedAdminOperationsRoute
   '/admin/vehicles': typeof AuthenticatedAdminVehiclesRoute
+  '/portal/assignments': typeof AuthenticatedPortalAssignmentsRoute
   '/portal/bookings': typeof AuthenticatedPortalBookingsRoute
+  '/portal/employment': typeof AuthenticatedPortalEmploymentRoute
   '/portal/itinerary': typeof AuthenticatedPortalItineraryRoute
   '/portal/support': typeof AuthenticatedPortalSupportRoute
   '/portal/transfers': typeof AuthenticatedPortalTransfersRoute
@@ -183,7 +199,9 @@ export interface FileRoutesByTo {
   '/admin/executive': typeof AuthenticatedAdminExecutiveRoute
   '/admin/operations': typeof AuthenticatedAdminOperationsRoute
   '/admin/vehicles': typeof AuthenticatedAdminVehiclesRoute
+  '/portal/assignments': typeof AuthenticatedPortalAssignmentsRoute
   '/portal/bookings': typeof AuthenticatedPortalBookingsRoute
+  '/portal/employment': typeof AuthenticatedPortalEmploymentRoute
   '/portal/itinerary': typeof AuthenticatedPortalItineraryRoute
   '/portal/support': typeof AuthenticatedPortalSupportRoute
   '/portal/transfers': typeof AuthenticatedPortalTransfersRoute
@@ -207,7 +225,9 @@ export interface FileRoutesById {
   '/_authenticated/admin/executive': typeof AuthenticatedAdminExecutiveRoute
   '/_authenticated/admin/operations': typeof AuthenticatedAdminOperationsRoute
   '/_authenticated/admin/vehicles': typeof AuthenticatedAdminVehiclesRoute
+  '/_authenticated/portal/assignments': typeof AuthenticatedPortalAssignmentsRoute
   '/_authenticated/portal/bookings': typeof AuthenticatedPortalBookingsRoute
+  '/_authenticated/portal/employment': typeof AuthenticatedPortalEmploymentRoute
   '/_authenticated/portal/itinerary': typeof AuthenticatedPortalItineraryRoute
   '/_authenticated/portal/support': typeof AuthenticatedPortalSupportRoute
   '/_authenticated/portal/transfers': typeof AuthenticatedPortalTransfersRoute
@@ -231,7 +251,9 @@ export interface FileRouteTypes {
     | '/admin/executive'
     | '/admin/operations'
     | '/admin/vehicles'
+    | '/portal/assignments'
     | '/portal/bookings'
+    | '/portal/employment'
     | '/portal/itinerary'
     | '/portal/support'
     | '/portal/transfers'
@@ -252,7 +274,9 @@ export interface FileRouteTypes {
     | '/admin/executive'
     | '/admin/operations'
     | '/admin/vehicles'
+    | '/portal/assignments'
     | '/portal/bookings'
+    | '/portal/employment'
     | '/portal/itinerary'
     | '/portal/support'
     | '/portal/transfers'
@@ -275,7 +299,9 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/executive'
     | '/_authenticated/admin/operations'
     | '/_authenticated/admin/vehicles'
+    | '/_authenticated/portal/assignments'
     | '/_authenticated/portal/bookings'
+    | '/_authenticated/portal/employment'
     | '/_authenticated/portal/itinerary'
     | '/_authenticated/portal/support'
     | '/_authenticated/portal/transfers'
@@ -415,11 +441,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPortalIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/portal/assignments': {
+      id: '/_authenticated/portal/assignments'
+      path: '/portal/assignments'
+      fullPath: '/portal/assignments'
+      preLoaderRoute: typeof AuthenticatedPortalAssignmentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/portal/bookings': {
       id: '/_authenticated/portal/bookings'
       path: '/portal/bookings'
       fullPath: '/portal/bookings'
       preLoaderRoute: typeof AuthenticatedPortalBookingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/portal/employment': {
+      id: '/_authenticated/portal/employment'
+      path: '/portal/employment'
+      fullPath: '/portal/employment'
+      preLoaderRoute: typeof AuthenticatedPortalEmploymentRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/portal/itinerary': {
@@ -471,7 +511,9 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedPortalAssignmentsRoute: typeof AuthenticatedPortalAssignmentsRoute
   AuthenticatedPortalBookingsRoute: typeof AuthenticatedPortalBookingsRoute
+  AuthenticatedPortalEmploymentRoute: typeof AuthenticatedPortalEmploymentRoute
   AuthenticatedPortalItineraryRoute: typeof AuthenticatedPortalItineraryRoute
   AuthenticatedPortalSupportRoute: typeof AuthenticatedPortalSupportRoute
   AuthenticatedPortalTransfersRoute: typeof AuthenticatedPortalTransfersRoute
@@ -480,7 +522,9 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedPortalAssignmentsRoute: AuthenticatedPortalAssignmentsRoute,
   AuthenticatedPortalBookingsRoute: AuthenticatedPortalBookingsRoute,
+  AuthenticatedPortalEmploymentRoute: AuthenticatedPortalEmploymentRoute,
   AuthenticatedPortalItineraryRoute: AuthenticatedPortalItineraryRoute,
   AuthenticatedPortalSupportRoute: AuthenticatedPortalSupportRoute,
   AuthenticatedPortalTransfersRoute: AuthenticatedPortalTransfersRoute,
