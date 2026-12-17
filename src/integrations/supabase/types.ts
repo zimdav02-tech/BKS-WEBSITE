@@ -53,6 +53,7 @@ export type Database = {
           emergency_contact: string | null
           flight_number: string | null
           id: string
+          ops_status: string
           pickup_location: string | null
           stage: Database["public"]["Enums"]["transfer_stage"]
           updated_at: string
@@ -70,6 +71,7 @@ export type Database = {
           emergency_contact?: string | null
           flight_number?: string | null
           id?: string
+          ops_status?: string
           pickup_location?: string | null
           stage?: Database["public"]["Enums"]["transfer_stage"]
           updated_at?: string
@@ -86,6 +88,7 @@ export type Database = {
           emergency_contact?: string | null
           flight_number?: string | null
           id?: string
+          ops_status?: string
           pickup_location?: string | null
           stage?: Database["public"]["Enums"]["transfer_stage"]
           updated_at?: string
@@ -1200,6 +1203,31 @@ export type Database = {
       same_department: {
         Args: { _actor: string; _target: string }
         Returns: boolean
+      }
+      assign_airport_transfer: {
+        Args: {
+          _driver_id?: string | null
+          _transfer_id: string
+          _vehicle_id?: string | null
+        }
+        Returns: Json
+      }
+      set_airport_transfer_status: {
+        Args: { _status: string; _transfer_id: string }
+        Returns: Json
+      }
+      update_airport_transfer: {
+        Args: {
+          _airport?: string | null
+          _arrival?: string | null
+          _destination?: string | null
+          _emergency_contact?: string | null
+          _flight_number?: string | null
+          _passengers?: number | null
+          _pickup?: string | null
+          _transfer_id: string
+        }
+        Returns: Json
       }
       set_employee_department: {
         Args: {

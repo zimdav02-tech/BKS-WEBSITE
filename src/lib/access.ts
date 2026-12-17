@@ -20,7 +20,7 @@ const NAV_ROLES: Record<string, readonly AppRole[]> = {
   "/admin/bookings": CONSOLE_ROLES,
   "/admin/apartments": ["super_admin", "admin", "manager", "operations"],
   "/admin/vehicles": ["super_admin", "admin", "manager", "operations"],
-  "/admin/transfers": ["super_admin", "admin", "manager", "operations", "support"],
+  "/admin/transfers": ["super_admin", "admin", "manager", "operations", "support", "finance"],
   "/admin/calendar": ["super_admin", "admin", "manager", "operations"],
   "/admin/real-estate": ["super_admin", "admin", "manager", "operations"],
   "/admin/construction": ["super_admin", "admin", "manager", "operations"],
@@ -69,6 +69,18 @@ export function canAddBookingNote(roles: readonly AppRole[] | null | undefined) 
 
 export function canReviewEmployees(roles: readonly AppRole[] | null | undefined) {
   return hasAnyRole(roles, ["super_admin", "admin"]);
+}
+
+export function canManageTransfers(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager", "operations"]);
+}
+
+export function canDeleteTransfers(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin"]);
+}
+
+export function canSeeTransferPayments(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "finance", "manager"]);
 }
 
 export function canAssignWork(roles: readonly AppRole[] | null | undefined) {
