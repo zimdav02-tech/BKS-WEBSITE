@@ -21,9 +21,18 @@ const SERVICE_LABEL: Record<string, string> = {
 function detailText(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return [];
   const record = value as Record<string, unknown>;
-  return ["pickup", "destination", "airport"].flatMap((key) =>
+  const guests =
+    typeof record.guests === "number"
+      ? [`${record.guests} guest${record.guests === 1 ? "" : "s"}`]
+      : [];
+  const passengers =
+    typeof record.passengers === "number"
+      ? [`${record.passengers} passenger${record.passengers === 1 ? "" : "s"}`]
+      : [];
+  const text = ["pickup", "destination", "airport", "airline", "flight_number"].flatMap((key) =>
     typeof record[key] === "string" && record[key].trim() ? [record[key].trim()] : [],
   );
+  return [...guests, ...passengers, ...text];
 }
 
 function serviceLines(booking: BookingWithServices) {
@@ -87,7 +96,10 @@ function Bookings() {
 
   return (
     <div>
-      <PageHeading title="My Bookings" description="Every booking you have made with BKS." />
+      <PageHeading
+        title="My Bookings"
+        description="Every booking you have submitted. Online payment is a later stage, so a booking here is not marked as paid."
+      />
 
       <PanelCard>
         <label className="relative block max-w-sm">
@@ -128,8 +140,12 @@ function Bookings() {
                       {b.start_date ?? "Date to be confirmed"}
                       {b.end_date ? ` → ${b.end_date}` : ""} · Submitted {submittedOn(b.created_at)}
                     </p>
-                    <div className="mt-2">
+                    <p className="mt-1 text-sm font-semibold tabular-nums">
+                      {money(b.total_amount, b.currency ?? "ZMW")}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <StatusPill status={b.status} />
+                      <StatusPill status={b.stage} />
                     </div>
                   </li>
                 ))}
@@ -165,7 +181,10 @@ function Bookings() {
                           {money(b.total_amount, b.currency ?? "ZMW")}
                         </td>
                         <td className="px-3 py-3">
-                          <StatusPill status={b.status} />
+                          <div className="flex flex-wrap gap-2">
+                            <StatusPill status={b.status} />
+                            <StatusPill status={b.stage} />
+                          </div>
                         </td>
                       </tr>
                     ))}

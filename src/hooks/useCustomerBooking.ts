@@ -47,6 +47,7 @@ export function useSubmitBooking() {
       _flight_number?: string;
       _airline?: string;
       _passengers?: number;
+      _request_id?: string;
     }) => {
       const { data, error } = await supabase.rpc("submit_customer_booking", args);
       if (error) throw error;

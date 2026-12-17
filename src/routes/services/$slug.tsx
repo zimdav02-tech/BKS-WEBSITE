@@ -104,8 +104,8 @@ function ServiceDetail() {
           )}
           <p className="mt-4 text-sm text-muted-foreground">
             {bookingKind
-              ? "Sign in and submit the form below. The booking stays pending until the team reviews it. Payment is confirmed separately."
-              : "Sign in to submit a request. You'll get a booking reference, live status updates and an invoice in your dashboard."}
+              ? "Sign in and submit the form below. The booking stays pending until the team reviews it. Online payment is a later stage, and a booking is not marked as paid."
+              : "Sign in to submit a request. You'll get a booking reference and live status updates. Online payment is a later stage."}
           </p>
           {bookingKind ? (
             <Button asChild variant="gold" className="mt-6 w-full">

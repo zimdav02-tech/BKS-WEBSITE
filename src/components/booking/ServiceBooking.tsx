@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -99,7 +99,8 @@ export function ServiceBooking({
         <div className="max-w-xl rounded-3xl border border-border bg-card p-6 shadow-soft">
           <h2 className="font-display text-2xl font-bold">{copy.title}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Sign in to submit this booking. You will come back to this page afterwards.
+            Sign in to submit this booking. You will come back to this page afterwards. Online
+            payment is a later stage, and submitting a booking does not mark it as paid.
           </p>
           <Button asChild variant="gold" className="mt-5">
             <Link to="/auth" search={{ redirect: returnPath ?? undefined }}>
@@ -184,6 +185,7 @@ function BookingFields({
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+  const requestId = useRef(crypto.randomUUID());
   const submit = useSubmitBooking();
 
   const quoteRequest = useMemo(() => {
@@ -226,6 +228,7 @@ function BookingFields({
           _end: parsed.checkOut,
           _guests: parsed.guests,
           _notes: parsed.notes || undefined,
+          _request_id: requestId.current,
         });
       } catch (error) {
         setFormError(error instanceof Error ? error.message : "The booking could not be saved");
@@ -247,6 +250,7 @@ function BookingFields({
           _end: parsed.returnAt,
           _pickup: parsed.pickup,
           _notes: parsed.notes || undefined,
+          _request_id: requestId.current,
         });
       } catch (error) {
         setFormError(error instanceof Error ? error.message : "The booking could not be saved");
@@ -281,6 +285,7 @@ function BookingFields({
         _airline: parsed.airline || undefined,
         _passengers: parsed.passengers,
         _notes: parsed.notes || undefined,
+        _request_id: requestId.current,
       });
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "The booking could not be saved");
@@ -296,9 +301,9 @@ function BookingFields({
         </p>
         <p className="mt-2 font-mono text-lg font-bold">{receipt.reference}</p>
         <p className="mt-2 text-sm">
-          Total {money(receipt.totalAmount, receipt.currency)}. Status{" "}
-          <StatusPill status={receipt.status} />. This is awaiting review and is not a payment
-          confirmation.
+          Estimated total {money(receipt.totalAmount, receipt.currency)}. Status{" "}
+          <StatusPill status={receipt.status} />. The request stays pending until the team reviews
+          it. Online payment comes in a later stage, and this booking is not marked as paid.
         </p>
         <Button asChild variant="gold" className="mt-4">
           <Link to="/portal/bookings">View in my bookings</Link>
@@ -532,6 +537,9 @@ function BookingFields({
       </div>
 
       {formError && <p className="text-sm text-destructive">{formError}</p>}
+      <p className="text-sm text-muted-foreground">
+        No online payment is taken with this request. Payment will be added in a later stage.
+      </p>
 
       <Button
         type="submit"

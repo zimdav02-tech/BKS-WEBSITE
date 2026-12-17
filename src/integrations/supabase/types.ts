@@ -403,6 +403,7 @@ export type Database = {
       }
       bookings: {
         Row: {
+          client_request_id: string | null
           created_at: string
           currency: string
           end_date: string | null
@@ -418,6 +419,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          client_request_id?: string | null
           created_at?: string
           currency?: string
           end_date?: string | null
@@ -433,6 +435,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          client_request_id?: string | null
           created_at?: string
           currency?: string
           end_date?: string | null
@@ -933,6 +936,7 @@ export type Database = {
           _notes?: string
           _passengers?: number
           _pickup?: string
+          _request_id?: string
           _start?: string
           _vehicle_id?: string
         }
