@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797501348782,
+      "tag": "0000_apartment_availability",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797501364701,
+      "tag": "0001_vehicle_dashboard",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797501375173,
+      "tag": "0002_customer_booking_submit",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797501415355,
+      "tag": "0003_role_based_access",
+      "breakpoints": true
+    }
+  ]
+}

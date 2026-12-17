@@ -14,8 +14,8 @@ export async function logAudit(params: {
   if (!data.user) return;
   const recorded = await supabase.rpc("record_staff_action", {
     _action: params.action,
-    _entity_type: params.entityType ?? null,
-    _entity_id: params.entityId ?? null,
+    _entity_type: params.entityType ?? "",
+    _entity_id: params.entityId ?? "",
     _details: (params.details ?? {}) as never,
   });
   const missing =

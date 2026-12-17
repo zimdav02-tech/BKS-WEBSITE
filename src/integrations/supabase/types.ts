@@ -159,6 +159,7 @@ export type Database = {
           city: string | null
           created_at: string
           description: string | null
+          hold_reason: string | null
           house_rules: string | null
           id: string
           images: string[]
@@ -166,6 +167,7 @@ export type Database = {
           map_url: string | null
           name: string
           nightly_rate: number
+          unit_type: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -176,6 +178,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           description?: string | null
+          hold_reason?: string | null
           house_rules?: string | null
           id?: string
           images?: string[]
@@ -183,6 +186,7 @@ export type Database = {
           map_url?: string | null
           name: string
           nightly_rate?: number
+          unit_type?: string | null
           updated_at?: string
         }
         Update: {
@@ -192,6 +196,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           description?: string | null
+          hold_reason?: string | null
           house_rules?: string | null
           id?: string
           images?: string[]
@@ -199,6 +204,7 @@ export type Database = {
           map_url?: string | null
           name?: string
           nightly_rate?: number
+          unit_type?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -239,6 +245,39 @@ export type Database = {
           ip_address?: string | null
         }
         Relationships: []
+      }
+      booking_notes: {
+        Row: {
+          author_id: string
+          body: string
+          booking_id: string
+          created_at: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          booking_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          booking_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_notes_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       booking_services: {
         Row: {
@@ -417,6 +456,46 @@ export type Database = {
           name?: string
           size_bytes?: number | null
           storage_path?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      employee_profiles: {
+        Row: {
+          application_note: string | null
+          created_at: string
+          department: Database["public"]["Enums"]["staff_department"] | null
+          employment_status: string
+          requested_role: Database["public"]["Enums"]["app_role"] | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_note: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_note?: string | null
+          created_at?: string
+          department?: Database["public"]["Enums"]["staff_department"] | null
+          employment_status?: string
+          requested_role?: Database["public"]["Enums"]["app_role"] | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_note?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          application_note?: string | null
+          created_at?: string
+          department?: Database["public"]["Enums"]["staff_department"] | null
+          employment_status?: string
+          requested_role?: Database["public"]["Enums"]["app_role"] | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_note?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -766,21 +845,87 @@ export type Database = {
         }
         Relationships: []
       }
+      vehicle_maintenance: {
+        Row: {
+          cost: number | null
+          created_at: string
+          currency: string
+          id: string
+          maintenance_type: string
+          mileage: number | null
+          next_service_on: string | null
+          notes: string | null
+          recorded_by: string | null
+          serviced_on: string
+          status: Database["public"]["Enums"]["maintenance_status"]
+          updated_at: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost?: number | null
+          created_at?: string
+          currency?: string
+          id?: string
+          maintenance_type: string
+          mileage?: number | null
+          next_service_on?: string | null
+          notes?: string | null
+          recorded_by?: string | null
+          serviced_on?: string
+          status?: Database["public"]["Enums"]["maintenance_status"]
+          updated_at?: string
+          vehicle_id: string
+        }
+        Update: {
+          cost?: number | null
+          created_at?: string
+          currency?: string
+          id?: string
+          maintenance_type?: string
+          mileage?: number | null
+          next_service_on?: string | null
+          notes?: string | null
+          recorded_by?: string | null
+          serviced_on?: string
+          status?: Database["public"]["Enums"]["maintenance_status"]
+          updated_at?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_maintenance_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicles: {
         Row: {
           category: string | null
           created_at: string
           daily_rate: number
           fuel_policy: string | null
+          fuel_type: string | null
+          hourly_rate: number
           id: string
           images: string[]
           insurance_info: string | null
           is_active: boolean
+          make: string | null
+          mileage: number | null
+          model: string | null
           name: string
+          notes: string | null
           registration: string | null
           seats: number
+          service_hold: Database["public"]["Enums"]["vehicle_status"] | null
+          status: Database["public"]["Enums"]["vehicle_status"]
           transmission: string | null
           updated_at: string
+          year: number | null
         }
         ComputedFields: never
         Insert: {
@@ -788,32 +933,109 @@ export type Database = {
           created_at?: string
           daily_rate?: number
           fuel_policy?: string | null
+          fuel_type?: string | null
+          hourly_rate?: number
           id?: string
           images?: string[]
           insurance_info?: string | null
           is_active?: boolean
+          make?: string | null
+          mileage?: number | null
+          model?: string | null
           name: string
+          notes?: string | null
           registration?: string | null
           seats?: number
+          service_hold?: Database["public"]["Enums"]["vehicle_status"] | null
+          status?: Database["public"]["Enums"]["vehicle_status"]
           transmission?: string | null
           updated_at?: string
+          year?: number | null
         }
         Update: {
           category?: string | null
           created_at?: string
           daily_rate?: number
           fuel_policy?: string | null
+          fuel_type?: string | null
+          hourly_rate?: number
           id?: string
           images?: string[]
           insurance_info?: string | null
           is_active?: boolean
+          make?: string | null
+          mileage?: number | null
+          model?: string | null
           name?: string
+          notes?: string | null
           registration?: string | null
           seats?: number
+          service_hold?: Database["public"]["Enums"]["vehicle_status"] | null
+          status?: Database["public"]["Enums"]["vehicle_status"]
           transmission?: string | null
           updated_at?: string
+          year?: number | null
         }
         Relationships: []
+      }
+      work_assignments: {
+        Row: {
+          assignee_id: string
+          booking_id: string
+          booking_service_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          readiness: string
+          transfer_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assignee_id: string
+          booking_id: string
+          booking_service_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          readiness?: string
+          transfer_id?: string | null
+        }
+        Update: {
+          assignee_id?: string
+          booking_id?: string
+          booking_service_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          readiness?: string
+          transfer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_assignments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_assignments_booking_service_id_fkey"
+            columns: ["booking_service_id"]
+            isOneToOne: false
+            referencedRelation: "booking_services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_assignments_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "airport_transfers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -828,6 +1050,42 @@ export type Database = {
           start_at: string
         }[]
       }
+      apartment_day_status: {
+        Args: { on_date?: string }
+        Returns: {
+          apartment_id: string
+          status: string
+        }[]
+      }
+      apply_vehicle_status: {
+        Args: { _vehicle_id: string }
+        Returns: undefined
+      }
+      assign_work: {
+        Args: {
+          _assignee_id: string
+          _booking_id: string
+          _booking_service_id: string
+          _kind: string
+          _transfer_id: string
+        }
+        Returns: string
+      }
+      catalogue_service_amount: {
+        Args: {
+          _apartment_id: string
+          _end: string
+          _kind: string
+          _start: string
+          _vehicle_id: string
+        }
+        Returns: Json
+      }
+      compute_vehicle_status: {
+        Args: { _vehicle_id: string }
+        Returns: Database["public"]["Enums"]["vehicle_status"]
+      }
+      employment_blocks_staff: { Args: { _user_id: string }; Returns: boolean }
       ensure_designated_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -835,6 +1093,13 @@ export type Database = {
       grant_designated_super_admin: {
         Args: { _user_id: string }
         Returns: undefined
+      }
+      has_any_role: {
+        Args: {
+          _roles: Database["public"]["Enums"]["app_role"][]
+          _user_id: string
+        }
+        Returns: boolean
       }
       has_role: {
         Args: {
@@ -854,6 +1119,16 @@ export type Database = {
       }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      notify_roles: {
+        Args: {
+          _action_url: string
+          _category: string
+          _description: string
+          _roles: Database["public"]["Enums"]["app_role"][]
+          _title: string
+        }
+        Returns: undefined
+      }
       notify_staff: {
         Args: {
           _action_url: string
@@ -862,6 +1137,147 @@ export type Database = {
           _title: string
         }
         Returns: undefined
+      }
+      quote_customer_booking: {
+        Args: {
+          _apartment_id?: string
+          _end?: string
+          _kind: string
+          _start?: string
+          _vehicle_id?: string
+        }
+        Returns: Json
+      }
+      record_staff_action: {
+        Args: {
+          _action: string
+          _details: Json
+          _entity_id: string
+          _entity_type: string
+        }
+        Returns: string
+      }
+      review_employee_application: {
+        Args: {
+          _decision: string
+          _department: Database["public"]["Enums"]["staff_department"]
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: {
+          application_note: string | null
+          created_at: string
+          department: Database["public"]["Enums"]["staff_department"] | null
+          employment_status: string
+          requested_role: Database["public"]["Enums"]["app_role"] | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_note: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employee_profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      role_is_active: {
+        Args: {
+          _roles: Database["public"]["Enums"]["app_role"][]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      role_matches_department: {
+        Args: {
+          _department: Database["public"]["Enums"]["staff_department"]
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: boolean
+      }
+      same_department: {
+        Args: { _actor: string; _target: string }
+        Returns: boolean
+      }
+      set_employee_department: {
+        Args: {
+          _department: Database["public"]["Enums"]["staff_department"]
+          _user_id: string
+        }
+        Returns: {
+          application_note: string | null
+          created_at: string
+          department: Database["public"]["Enums"]["staff_department"] | null
+          employment_status: string
+          requested_role: Database["public"]["Enums"]["app_role"] | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_note: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employee_profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      submit_customer_booking: {
+        Args: {
+          _airline?: string
+          _airport?: string
+          _apartment_id?: string
+          _destination?: string
+          _end?: string
+          _flight_number?: string
+          _guests?: number
+          _kind: string
+          _notes?: string
+          _passengers?: number
+          _pickup?: string
+          _start?: string
+          _vehicle_id?: string
+        }
+        Returns: Json
+      }
+      submit_employee_application: {
+        Args: {
+          _department: Database["public"]["Enums"]["staff_department"]
+          _note: string
+          _requested_role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: {
+          application_note: string | null
+          created_at: string
+          department: Database["public"]["Enums"]["staff_department"] | null
+          employment_status: string
+          requested_role: Database["public"]["Enums"]["app_role"] | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_note: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employee_profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      vehicle_has_conflict: {
+        Args: {
+          _booking_id: string
+          _end: string
+          _exclude_service_id: string
+          _exclude_transfer_id: string
+          _start: string
+          _vehicle_id: string
+        }
+        Returns: boolean
       }
     }
     Enums: {
@@ -898,6 +1314,11 @@ export type Database = {
         | "contract"
         | "rental_agreement"
         | "other"
+      maintenance_status:
+        | "scheduled"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
       payment_status:
         | "pending"
         | "under_review"
@@ -924,6 +1345,12 @@ export type Database = {
         | "get_cash"
         | "construction"
         | "property"
+      staff_department:
+        | "administration"
+        | "finance"
+        | "operations"
+        | "support"
+        | "housekeeping"
       transfer_stage:
         | "flight_scheduled"
         | "driver_assigned"
@@ -931,6 +1358,13 @@ export type Database = {
         | "driver_waiting"
         | "picked_up"
         | "completed"
+      vehicle_status:
+        | "available"
+        | "reserved"
+        | "assigned"
+        | "in_use"
+        | "maintenance"
+        | "unavailable"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1095,6 +1529,12 @@ export const Constants = {
         "rental_agreement",
         "other",
       ],
+      maintenance_status: [
+        "scheduled",
+        "in_progress",
+        "completed",
+        "cancelled",
+      ],
       payment_status: [
         "pending",
         "under_review",
@@ -1124,6 +1564,13 @@ export const Constants = {
         "construction",
         "property",
       ],
+      staff_department: [
+        "administration",
+        "finance",
+        "operations",
+        "support",
+        "housekeeping",
+      ],
       transfer_stage: [
         "flight_scheduled",
         "driver_assigned",
@@ -1131,6 +1578,14 @@ export const Constants = {
         "driver_waiting",
         "picked_up",
         "completed",
+      ],
+      vehicle_status: [
+        "available",
+        "reserved",
+        "assigned",
+        "in_use",
+        "maintenance",
+        "unavailable",
       ],
     },
   },
