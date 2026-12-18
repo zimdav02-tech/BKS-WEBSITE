@@ -825,14 +825,39 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          category: string
+          enabled: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          enabled?: boolean
+          user_id: string
+        }
+        Update: {
+          category?: string
+          enabled?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           action_url: string | null
           category: string
           created_at: string
+          created_by: string | null
           description: string | null
+          event_key: string | null
+          expires_at: string | null
           id: string
           is_read: boolean
+          kind: string
+          priority: string
+          reference: string | null
           title: string
           updated_at: string
           user_id: string
@@ -842,9 +867,15 @@ export type Database = {
           action_url?: string | null
           category?: string
           created_at?: string
+          created_by?: string | null
           description?: string | null
+          event_key?: string | null
+          expires_at?: string | null
           id?: string
           is_read?: boolean
+          kind?: string
+          priority?: string
+          reference?: string | null
           title: string
           updated_at?: string
           user_id: string
@@ -853,9 +884,15 @@ export type Database = {
           action_url?: string | null
           category?: string
           created_at?: string
+          created_by?: string | null
           description?: string | null
+          event_key?: string | null
+          expires_at?: string | null
           id?: string
           is_read?: boolean
+          kind?: string
+          priority?: string
+          reference?: string | null
           title?: string
           updated_at?: string
           user_id?: string
@@ -1535,6 +1572,26 @@ export type Database = {
           _description: string
           _title: string
         }
+        Returns: undefined
+      }
+      deactivate_announcement: {
+        Args: { _id: string }
+        Returns: undefined
+      }
+      publish_announcement: {
+        Args: {
+          _all_approved?: boolean
+          _department?: Database["public"]["Enums"]["staff_department"] | null
+          _expires_at?: string | null
+          _message: string
+          _priority: string
+          _roles?: Database["public"]["Enums"]["app_role"][] | null
+          _title: string
+        }
+        Returns: string
+      }
+      set_notification_preference: {
+        Args: { _category: string; _enabled: boolean }
         Returns: undefined
       }
       quote_customer_booking: {

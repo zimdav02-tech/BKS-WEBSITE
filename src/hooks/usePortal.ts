@@ -156,6 +156,25 @@ export function useDocuments() {
   });
 }
 
+export function useMarkNotificationRead() {
+  const { data: user } = useCurrentUser();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("id", id)
+        .eq("user_id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["notifications", user?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "notifications"] });
+    },
+  });
+}
+
 export function useNotifications() {
   const { data: user } = useCurrentUser();
   const queryClient = useQueryClient();

@@ -23,6 +23,7 @@ import { quickActions } from "@/components/portal/quick-actions";
 import {
   useActivity,
   useBookings,
+  useMarkNotificationRead,
   useNotifications,
   usePayments,
   useProfile,
@@ -63,6 +64,7 @@ function DashboardHome() {
   const payments = usePayments();
   const transfers = useTransfers();
   const notifications = useNotifications();
+  const markRead = useMarkNotificationRead();
   const activity = useActivity(8);
 
   const list = bookings.data ?? [];
@@ -125,9 +127,7 @@ function DashboardHome() {
           icon={Bell}
           label="Unread alerts"
           value={unread}
-          hint="Notifications for you"
-          to="/portal/notifications"
-          actionLabel="View notifications"
+          hint="Notifications for this account"
           loading={notifications.isLoading}
         />
       </div>
@@ -249,6 +249,37 @@ function DashboardHome() {
                     </p>
                   </div>
                   <StatusPill status={String(t.stage)} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </PanelCard>
+
+        <PanelCard>
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+            <Bell className="size-4" aria-hidden /> Your notifications
+          </h2>
+          {(notifications.data ?? []).length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">Nothing new for this account.</p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {(notifications.data ?? []).slice(0, 5).map((row) => (
+                <li key={row.id} className="rounded-2xl border border-border p-3">
+                  <p className="text-sm font-semibold">{row.title}</p>
+                  {row.description && (
+                    <p className="text-xs text-muted-foreground">{row.description}</p>
+                  )}
+                  {!row.is_read && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="mt-2 h-8 px-2"
+                      onClick={() => markRead.mutate(row.id)}
+                    >
+                      Mark as read
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
