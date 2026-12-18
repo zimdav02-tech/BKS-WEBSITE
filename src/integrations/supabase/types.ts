@@ -610,27 +610,60 @@ export type Database = {
       }
       conversations: {
         Row: {
+          assigned_to: string | null
+          booking_id: string | null
+          cargo_order_id: string | null
+          category: string
+          client_request_id: string | null
           created_at: string
+          department: Database["public"]["Enums"]["staff_department"] | null
+          due_at: string | null
           id: string
           last_message_at: string
+          priority: string
+          reference: string
+          resolution_note: string | null
           subject: string
+          support_status: string
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          assigned_to?: string | null
+          booking_id?: string | null
+          cargo_order_id?: string | null
+          category?: string
+          client_request_id?: string | null
           created_at?: string
+          department?: Database["public"]["Enums"]["staff_department"] | null
+          due_at?: string | null
           id?: string
           last_message_at?: string
+          priority?: string
+          reference?: string
+          resolution_note?: string | null
           subject?: string
+          support_status?: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          assigned_to?: string | null
+          booking_id?: string | null
+          cargo_order_id?: string | null
+          category?: string
+          client_request_id?: string | null
           created_at?: string
+          department?: Database["public"]["Enums"]["staff_department"] | null
+          due_at?: string | null
           id?: string
           last_message_at?: string
+          priority?: string
+          reference?: string
+          resolution_note?: string | null
           subject?: string
+          support_status?: string
           updated_at?: string
           user_id?: string
         }
@@ -721,6 +754,7 @@ export type Database = {
           conversation_id: string
           created_at: string
           id: string
+          is_internal: boolean
           read_at: string | null
           sender_id: string
           updated_at: string
@@ -733,6 +767,7 @@ export type Database = {
           conversation_id: string
           created_at?: string
           id?: string
+          is_internal?: boolean
           read_at?: string | null
           sender_id: string
           updated_at?: string
@@ -744,6 +779,7 @@ export type Database = {
           conversation_id?: string
           created_at?: string
           id?: string
+          is_internal?: boolean
           read_at?: string | null
           sender_id?: string
           updated_at?: string
@@ -1377,6 +1413,33 @@ export type Database = {
       }
       update_customer_profile: {
         Args: { _customer_id: string; _full_name: string; _phone?: string | null }
+        Returns: Json
+      }
+      create_support_ticket: {
+        Args: {
+          _body: string
+          _booking_id?: string | null
+          _cargo_order_id?: string | null
+          _category?: string | null
+          _customer_id: string
+          _department?: Database["public"]["Enums"]["staff_department"] | null
+          _priority?: string | null
+          _request_id?: string | null
+          _subject: string
+        }
+        Returns: Json
+      }
+      update_support_ticket: {
+        Args: {
+          _assignee?: string | null
+          _category: string
+          _conversation_id: string
+          _department?: Database["public"]["Enums"]["staff_department"] | null
+          _due_at?: string | null
+          _priority: string
+          _resolution?: string | null
+          _status: string
+        }
         Returns: Json
       }
       ensure_designated_super_admin: {
