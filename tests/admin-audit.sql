@@ -55,6 +55,7 @@ DECLARE
   note_id uuid;
   payload jsonb;
   notice uuid;
+  removed uuid;
 BEGIN
   SELECT id INTO customer FROM people WHERE email = 'audit.customer@example.com';
   SELECT id INTO admin FROM people WHERE email = 'audit.admin@example.com';
@@ -80,6 +81,17 @@ BEGIN
       AND details->'after'->>'status' = 'approved'
   ) THEN
     RAISE EXCEPTION 'The booking update did not keep the previous and new status';
+  END IF;
+  INSERT INTO public.bookings (user_id, title, status)
+  VALUES (customer, 'Audit delete', 'cancelled')
+  RETURNING id INTO removed;
+  DELETE FROM public.bookings WHERE id = removed;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.audit_logs
+    WHERE entity_id = removed::text AND action = 'bookings.deleted'
+      AND details->'before'->>'title' = 'Audit delete'
+  ) THEN
+    RAISE EXCEPTION 'Deleting a booking did not write an audit event';
   END IF;
 
   INSERT INTO public.airport_transfers (booking_id, user_id, airport, ops_status)
@@ -111,6 +123,25 @@ BEGIN
     WHERE entity_id = customer::text AND action = 'profiles.updated'
   ) THEN
     RAISE EXCEPTION 'The customer profile change was not recorded';
+  END IF;
+  UPDATE public.profiles SET status = 'suspended' WHERE id = customer;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.audit_logs
+    WHERE entity_id = customer::text AND action = 'profiles.suspended'
+      AND details->'after'->>'status' = 'suspended'
+  ) THEN
+    RAISE EXCEPTION 'The customer suspension was not recorded';
+  END IF;
+  UPDATE public.employee_profiles
+  SET department = 'finance'::public.staff_department
+  WHERE user_id = (SELECT id FROM people WHERE email = 'audit.ops@example.com');
+  IF NOT EXISTS (
+    SELECT 1 FROM public.audit_logs
+    WHERE action = 'employee.department_changed'
+      AND details->'before'->>'department' = 'operations'
+      AND details->'after'->>'department' = 'finance'
+  ) THEN
+    RAISE EXCEPTION 'The department change did not keep the previous and new department';
   END IF;
 
   IF NOT EXISTS (
