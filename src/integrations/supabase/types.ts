@@ -1340,6 +1340,18 @@ export type Database = {
         Args: { _vehicle_id: string }
         Returns: undefined
       }
+      admin_report: {
+        Args: {
+          _category?: string | null
+          _department?: string | null
+          _from?: string | null
+          _row_limit?: number
+          _section?: string | null
+          _status?: string | null
+          _to?: string | null
+        }
+        Returns: Json
+      }
       assign_airport_transfer: {
         Args: { _driver_id: string; _transfer_id: string; _vehicle_id: string }
         Returns: Json
@@ -1568,6 +1580,18 @@ export type Database = {
           _user_id: string
         }
         Returns: Json
+      }
+      record_report_export: {
+        Args: {
+          _category?: string | null
+          _department?: string | null
+          _format: string
+          _from?: string | null
+          _section: string
+          _status?: string | null
+          _to?: string | null
+        }
+        Returns: string
       }
       review_employee_application: {
         Args: {
