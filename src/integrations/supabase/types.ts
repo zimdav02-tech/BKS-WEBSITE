@@ -53,6 +53,7 @@ export type Database = {
           emergency_contact: string | null
           flight_number: string | null
           id: string
+          ops_status: string
           pickup_location: string | null
           stage: Database["public"]["Enums"]["transfer_stage"]
           updated_at: string
@@ -70,6 +71,7 @@ export type Database = {
           emergency_contact?: string | null
           flight_number?: string | null
           id?: string
+          ops_status?: string
           pickup_location?: string | null
           stage?: Database["public"]["Enums"]["transfer_stage"]
           updated_at?: string
@@ -86,6 +88,7 @@ export type Database = {
           emergency_contact?: string | null
           flight_number?: string | null
           id?: string
+          ops_status?: string
           pickup_location?: string | null
           stage?: Database["public"]["Enums"]["transfer_stage"]
           updated_at?: string
@@ -395,6 +398,215 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      cargo_orders: {
+        Row: {
+          booking_id: string | null
+          category: string
+          client_request_id: string | null
+          collection_address: string
+          collection_at: string | null
+          collection_contact: string | null
+          collection_phone: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          delivery_address: string
+          delivery_contact: string | null
+          delivery_due_at: string | null
+          delivery_phone: string | null
+          description: string
+          estimated_amount: number
+          handling_notes: string | null
+          height_cm: number | null
+          id: string
+          length_cm: number | null
+          packages: number
+          reference: string
+          service_request_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          weight_kg: number | null
+          width_cm: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id?: string | null
+          category: string
+          client_request_id?: string | null
+          collection_address: string
+          collection_at?: string | null
+          collection_contact?: string | null
+          collection_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          delivery_address: string
+          delivery_contact?: string | null
+          delivery_due_at?: string | null
+          delivery_phone?: string | null
+          description: string
+          estimated_amount?: number
+          handling_notes?: string | null
+          height_cm?: number | null
+          id?: string
+          length_cm?: number | null
+          packages: number
+          reference?: string
+          service_request_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          weight_kg?: number | null
+          width_cm?: number | null
+        }
+        Update: {
+          booking_id?: string | null
+          category?: string
+          client_request_id?: string | null
+          collection_address?: string
+          collection_at?: string | null
+          collection_contact?: string | null
+          collection_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          delivery_address?: string
+          delivery_contact?: string | null
+          delivery_due_at?: string | null
+          delivery_phone?: string | null
+          description?: string
+          estimated_amount?: number
+          handling_notes?: string | null
+          height_cm?: number | null
+          id?: string
+          length_cm?: number | null
+          packages?: number
+          reference?: string
+          service_request_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          weight_kg?: number | null
+          width_cm?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cargo_orders_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cargo_orders_service_request_id_fkey"
+            columns: ["service_request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cargo_shipments: {
+        Row: {
+          cargo_order_id: string
+          collected_at: string | null
+          created_at: string
+          created_by: string | null
+          delivered_at: string | null
+          delivery_notes: string | null
+          driver_id: string | null
+          failure_reason: string | null
+          id: string
+          reference: string
+          status: string
+          updated_at: string
+          vehicle_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cargo_order_id: string
+          collected_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivered_at?: string | null
+          delivery_notes?: string | null
+          driver_id?: string | null
+          failure_reason?: string | null
+          id?: string
+          reference?: string
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          cargo_order_id?: string
+          collected_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivered_at?: string | null
+          delivery_notes?: string | null
+          driver_id?: string | null
+          failure_reason?: string | null
+          id?: string
+          reference?: string
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cargo_shipments_cargo_order_id_fkey"
+            columns: ["cargo_order_id"]
+            isOneToOne: true
+            referencedRelation: "cargo_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cargo_shipments_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cargo_tracking_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          note: string | null
+          shipment_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          shipment_id: string
+          status: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          shipment_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cargo_tracking_events_shipment_id_fkey"
+            columns: ["shipment_id"]
+            isOneToOne: false
+            referencedRelation: "cargo_shipments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       conversations: {
         Row: {
@@ -1061,6 +1273,14 @@ export type Database = {
         Args: { _vehicle_id: string }
         Returns: undefined
       }
+      assign_airport_transfer: {
+        Args: { _driver_id: string; _transfer_id: string; _vehicle_id: string }
+        Returns: Json
+      }
+      assign_cargo_shipment: {
+        Args: { _driver_id: string; _shipment_id: string; _vehicle_id: string }
+        Returns: Json
+      }
       assign_work: {
         Args: {
           _assignee_id: string
@@ -1070,6 +1290,20 @@ export type Database = {
           _transfer_id: string
         }
         Returns: string
+      }
+      cargo_actor_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      cargo_at: { Args: { _value: string }; Returns: string }
+      cargo_catalogue_amount: { Args: { _booking_id: string }; Returns: number }
+      cargo_order_transition_allowed: {
+        Args: { _from: string; _to: string }
+        Returns: boolean
+      }
+      cargo_shipment_transition_allowed: {
+        Args: { _from: string; _to: string }
+        Returns: boolean
       }
       catalogue_service_amount: {
         Args: {
@@ -1085,6 +1319,33 @@ export type Database = {
         Args: { _vehicle_id: string }
         Returns: Database["public"]["Enums"]["vehicle_status"]
       }
+      create_cargo_order: {
+        Args: {
+          _booking_id: string
+          _category: string
+          _collection_address: string
+          _collection_at: string
+          _collection_contact: string
+          _collection_phone: string
+          _customer_id: string
+          _delivery_address: string
+          _delivery_contact: string
+          _delivery_due: string
+          _delivery_phone: string
+          _description: string
+          _estimated_amount: number
+          _handling: string
+          _height_cm: number
+          _length_cm: number
+          _packages: number
+          _request_id: string
+          _service_request_id: string
+          _weight: number
+          _width_cm: number
+        }
+        Returns: Json
+      }
+      create_cargo_shipment: { Args: { _order_id: string }; Returns: Json }
       employment_blocks_staff: { Args: { _user_id: string }; Returns: boolean }
       ensure_designated_super_admin: {
         Args: Record<PropertyKey, never>
@@ -1201,6 +1462,18 @@ export type Database = {
         Args: { _actor: string; _target: string }
         Returns: boolean
       }
+      set_airport_transfer_status: {
+        Args: { _status: string; _transfer_id: string }
+        Returns: Json
+      }
+      set_cargo_order_status: {
+        Args: { _order_id: string; _status: string }
+        Returns: Json
+      }
+      set_cargo_shipment_status: {
+        Args: { _failure_reason: string; _shipment_id: string; _status: string }
+        Returns: Json
+      }
       set_employee_department: {
         Args: {
           _department: Database["public"]["Enums"]["staff_department"]
@@ -1267,6 +1540,64 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      transfer_actor_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      transfer_status_change_allowed: {
+        Args: {
+          _from: string
+          _stage: Database["public"]["Enums"]["transfer_stage"]
+          _to: string
+        }
+        Returns: boolean
+      }
+      update_airport_transfer: {
+        Args: {
+          _airport: string
+          _arrival: string
+          _destination: string
+          _emergency_contact: string
+          _flight_number: string
+          _passengers: number
+          _pickup: string
+          _transfer_id: string
+        }
+        Returns: Json
+      }
+      update_cargo_movement: {
+        Args: {
+          _collected_at: string
+          _delivered_at: string
+          _delivery_notes: string
+          _failure_reason: string
+          _shipment_id: string
+        }
+        Returns: Json
+      }
+      update_cargo_order: {
+        Args: {
+          _category: string
+          _collection_address: string
+          _collection_at: string
+          _collection_contact: string
+          _collection_phone: string
+          _delivery_address: string
+          _delivery_contact: string
+          _delivery_due: string
+          _delivery_phone: string
+          _description: string
+          _estimated_amount: number
+          _handling: string
+          _height_cm: number
+          _length_cm: number
+          _order_id: string
+          _packages: number
+          _weight: number
+          _width_cm: number
+        }
+        Returns: Json
       }
       vehicle_has_conflict: {
         Args: {

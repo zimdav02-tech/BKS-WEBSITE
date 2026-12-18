@@ -29,6 +29,34 @@
       "when": 1797501415355,
       "tag": "0003_role_based_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797555831485,
+      "tag": "0004_admin_cargo_logistics",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797555889748,
+      "tag": "0005_secure_cargo_logistics_helpers",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797556078441,
+      "tag": "0006_admin_transfer_workflow",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797556098733,
+      "tag": "0007_restore_cargo_aware_audit",
+      "breakpoints": true
     }
   ]
 }

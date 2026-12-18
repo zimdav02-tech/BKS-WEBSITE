@@ -247,6 +247,11 @@ export type CargoDraft = {
   requestId: string;
 };
 
+function nullableArg<T>(value: T | null): T {
+  // Postgres accepts NULL here; generated Supabase arguments do not express that nullability.
+  return value as T;
+}
+
 export function useCargoActions() {
   const queryClient = useQueryClient();
   return {
@@ -257,22 +262,22 @@ export function useCargoActions() {
           _description: draft.description,
           _category: draft.category,
           _packages: draft.packages,
-          _weight: draft.weight,
-          _length_cm: draft.lengthCm,
-          _width_cm: draft.widthCm,
-          _height_cm: draft.heightCm,
+          _weight: nullableArg(draft.weight),
+          _length_cm: nullableArg(draft.lengthCm),
+          _width_cm: nullableArg(draft.widthCm),
+          _height_cm: nullableArg(draft.heightCm),
           _collection_address: draft.collectionAddress,
           _delivery_address: draft.deliveryAddress,
           _collection_contact: draft.collectionContact,
           _collection_phone: draft.collectionPhone,
           _delivery_contact: draft.deliveryContact,
           _delivery_phone: draft.deliveryPhone,
-          _collection_at: draft.collectionAt || null,
-          _delivery_due: draft.deliveryDue || null,
+          _collection_at: nullableArg(draft.collectionAt || null),
+          _delivery_due: nullableArg(draft.deliveryDue || null),
           _handling: draft.handling,
-          _estimated_amount: draft.estimatedAmount,
-          _service_request_id: draft.serviceRequestId,
-          _booking_id: draft.bookingId,
+          _estimated_amount: nullableArg(draft.estimatedAmount),
+          _service_request_id: nullableArg(draft.serviceRequestId),
+          _booking_id: nullableArg(draft.bookingId),
           _request_id: draft.requestId,
         });
         if (error) throw error;
@@ -286,20 +291,20 @@ export function useCargoActions() {
           _description: draft.description,
           _category: draft.category,
           _packages: draft.packages,
-          _weight: draft.weight,
-          _length_cm: draft.lengthCm,
-          _width_cm: draft.widthCm,
-          _height_cm: draft.heightCm,
+          _weight: nullableArg(draft.weight),
+          _length_cm: nullableArg(draft.lengthCm),
+          _width_cm: nullableArg(draft.widthCm),
+          _height_cm: nullableArg(draft.heightCm),
           _collection_address: draft.collectionAddress,
           _delivery_address: draft.deliveryAddress,
           _collection_contact: draft.collectionContact,
           _collection_phone: draft.collectionPhone,
           _delivery_contact: draft.deliveryContact,
           _delivery_phone: draft.deliveryPhone,
-          _collection_at: draft.collectionAt || null,
-          _delivery_due: draft.deliveryDue || null,
+          _collection_at: nullableArg(draft.collectionAt || null),
+          _delivery_due: nullableArg(draft.deliveryDue || null),
           _handling: draft.handling,
-          _estimated_amount: draft.estimatedAmount,
+          _estimated_amount: nullableArg(draft.estimatedAmount),
         });
         if (error) throw error;
       },
@@ -341,8 +346,8 @@ export function useCargoActions() {
       }) => {
         const { error } = await supabase.rpc("assign_cargo_shipment", {
           _shipment_id: args.id,
-          _driver_id: args.driverId,
-          _vehicle_id: args.vehicleId,
+          _driver_id: nullableArg(args.driverId),
+          _vehicle_id: nullableArg(args.vehicleId),
         });
         if (error) throw error;
       },
@@ -358,8 +363,8 @@ export function useCargoActions() {
       }) => {
         const { error } = await supabase.rpc("update_cargo_movement", {
           _shipment_id: args.id,
-          _collected_at: args.collectedAt || null,
-          _delivered_at: args.deliveredAt || null,
+          _collected_at: nullableArg(args.collectedAt || null),
+          _delivered_at: nullableArg(args.deliveredAt || null),
           _delivery_notes: args.notes,
           _failure_reason: args.failureReason,
         });

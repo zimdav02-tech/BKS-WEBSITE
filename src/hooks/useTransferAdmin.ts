@@ -220,6 +220,11 @@ function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   ]);
 }
 
+function nullableArg<T>(value: T | null): T {
+  // Postgres accepts NULL here; generated Supabase arguments do not express that nullability.
+  return value as T;
+}
+
 export function useTransferActions() {
   const queryClient = useQueryClient();
   return {
@@ -249,10 +254,10 @@ export function useTransferActions() {
           _pickup: args.pickup,
           _airport: args.airport,
           _flight_number: args.flight,
-          _arrival: args.arrival || null,
+          _arrival: nullableArg(args.arrival || null),
           _emergency_contact: args.emergency,
           _destination: args.destination,
-          _passengers: args.passengers,
+          _passengers: nullableArg(args.passengers),
         });
         if (error) throw error;
       },
@@ -266,8 +271,8 @@ export function useTransferActions() {
       }) => {
         const { error } = await supabase.rpc("assign_airport_transfer", {
           _transfer_id: args.id,
-          _driver_id: args.driverId,
-          _vehicle_id: args.vehicleId,
+          _driver_id: nullableArg(args.driverId),
+          _vehicle_id: nullableArg(args.vehicleId),
         });
         if (error) throw error;
       },

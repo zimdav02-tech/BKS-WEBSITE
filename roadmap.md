@@ -1,10 +1,7 @@
-# Migration application
+# Current work
 
-- [x] Confirm the initial apartment blackout migration is already applied.
-- [x] Apply apartment availability SQL (bucket creation handled separately).
-- [x] Apply vehicle dashboard SQL (bucket creation handled separately).
-- [x] Apply customer booking submission.
-- [x] Apply role-based access; employee backfill excludes historical roles with no existing account.
-- [ ] Create apartment-images and vehicle-images buckets — waiting for the user's storage choice; public buckets are blocked by workspace settings.
+- [x] Apply the uploaded cargo and logistics migration, preserving the supplied source and fixing the staff access grant in the applied copy.
+- [x] Secure internal cargo functions, add cargo lookup indexes, and retain cargo-aware audit logging after applying the existing transfer workflow dependency.
+- [x] Verify 32 tests, clean app checks, the signed-in cargo create/confirm/shipment/tracking/delete flow, and the transfer admin screen.
+- [ ] Finish access rules and signed photo links for the private apartment and vehicle photo buckets.
 - [ ] Apply customer booking idempotency — waiting for the missing SQL file from the user.
-- [x] Regenerate database types and verify migrations, 25 existing tests, admin pages, live quotes, and clean app checks. Full booking submission and multi-role end-to-end flows were not exercised.
