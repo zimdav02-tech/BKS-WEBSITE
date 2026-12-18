@@ -33,7 +33,7 @@ const NAV_ROLES: Record<string, readonly AppRole[]> = {
   "/admin/reports": ["super_admin", "admin", "manager", "finance", "operations", "support"],
   "/admin/cms": ["super_admin", "admin"],
   "/admin/notifications": ["super_admin", "admin", "support", "operations", "manager", "finance"],
-  "/admin/audit-logs": ["super_admin", "admin", "finance"],
+  "/admin/audit-logs": ["super_admin", "admin", "manager", "finance", "operations", "support"],
   "/admin/settings": ["super_admin", "admin"],
 };
 
@@ -77,6 +77,14 @@ export function canViewEmployeeDirectory(roles: readonly AppRole[] | null | unde
 
 export function canViewReports(roles: readonly AppRole[] | null | undefined) {
   return hasAnyRole(roles, ["super_admin", "admin", "manager", "finance", "operations", "support"]);
+}
+
+export function canViewAudit(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager", "finance", "operations", "support"]);
+}
+
+export function canExportAudit(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin"]);
 }
 
 export function canPublishAnnouncements(roles: readonly AppRole[] | null | undefined) {
