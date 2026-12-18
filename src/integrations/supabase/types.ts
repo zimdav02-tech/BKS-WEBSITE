@@ -217,35 +217,44 @@ export type Database = {
           action: string
           actor_email: string | null
           actor_id: string | null
+          actor_role: string | null
           created_at: string
+          department: string | null
           details: NonNullable<Json>
           entity_id: string | null
           entity_type: string | null
           id: string
           ip_address: string | null
+          outcome: string
         }
         ComputedFields: never
         Insert: {
           action: string
           actor_email?: string | null
           actor_id?: string | null
+          actor_role?: string | null
           created_at?: string
+          department?: string | null
           details?: NonNullable<Json>
           entity_id?: string | null
           entity_type?: string | null
           id?: string
           ip_address?: string | null
+          outcome?: string
         }
         Update: {
           action?: string
           actor_email?: string | null
           actor_id?: string | null
+          actor_role?: string | null
           created_at?: string
+          department?: string | null
           details?: NonNullable<Json>
           entity_id?: string | null
           entity_type?: string | null
           id?: string
           ip_address?: string | null
+          outcome?: string
         }
         Relationships: []
       }
@@ -1612,6 +1621,42 @@ export type Database = {
           _entity_type: string
         }
         Returns: string
+      }
+      export_audit_logs: {
+        Args: {
+          _action?: string | null
+          _actor?: string | null
+          _department?: string | null
+          _format: string
+          _from?: string | null
+          _module?: string | null
+          _outcome?: string | null
+          _reference?: string | null
+          _role?: string | null
+          _search?: string | null
+          _security?: boolean
+          _to?: string | null
+        }
+        Returns: Json
+      }
+      search_audit_logs: {
+        Args: {
+          _action?: string | null
+          _actor?: string | null
+          _department?: string | null
+          _from?: string | null
+          _limit?: number
+          _module?: string | null
+          _offset?: number
+          _outcome?: string | null
+          _reference?: string | null
+          _role?: string | null
+          _search?: string | null
+          _security?: boolean
+          _sort?: string
+          _to?: string | null
+        }
+        Returns: Json
       }
       manage_employee_account: {
         Args: {

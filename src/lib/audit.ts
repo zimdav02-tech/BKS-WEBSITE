@@ -12,21 +12,10 @@ export async function logAudit(params: {
 }): Promise<void> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return;
-  const recorded = await supabase.rpc("record_staff_action", {
+  await supabase.rpc("record_staff_action", {
     _action: params.action,
     _entity_type: params.entityType ?? "",
     _entity_id: params.entityId ?? "",
     _details: (params.details ?? {}) as never,
-  });
-  const missing =
-    !!recorded.error && /record_staff_action|schema cache|PGRST202/i.test(recorded.error.message);
-  if (!recorded.error || !missing) return;
-  await supabase.from("audit_logs").insert({
-    actor_id: data.user.id,
-    actor_email: data.user.email ?? null,
-    action: params.action,
-    entity_type: params.entityType ?? null,
-    entity_id: params.entityId ?? null,
-    details: (params.details ?? {}) as never,
   });
 }
