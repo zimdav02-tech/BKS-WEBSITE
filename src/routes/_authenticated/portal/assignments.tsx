@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles } from "@/hooks/useAdmin";
 import { Button } from "@/components/ui/button";
 import { PageHeading, PanelCard } from "@/components/portal/ui";
+import { useMarkNotificationRead, useNotifications } from "@/hooks/usePortal";
 
 type Assignment = {
   id: string;
@@ -37,6 +38,13 @@ export const Route = createFileRoute("/_authenticated/portal/assignments")({
 
 function AssignmentsPage() {
   const { roles } = useMyRoles();
+  const notices = useNotifications();
+  const markRead = useMarkNotificationRead();
+  const alerts = (notices.data ?? []).filter(
+    (row) =>
+      !row.is_read &&
+      (row.category === "transfer" || row.category === "booking" || row.category === "cargo"),
+  );
   const queryClient = useQueryClient();
   const isDriver = (roles ?? []).includes("driver");
   const isHousekeeping = (roles ?? []).includes("housekeeping");
@@ -129,6 +137,32 @@ function AssignmentsPage() {
         title="Your assigned work"
         description="You can see only the trips or stays assigned to this account."
       />
+      <PanelCard>
+        <h2 className="font-semibold">Assigned-work alerts</h2>
+        {alerts.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">No new assignment alerts.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {alerts.map((row) => (
+              <li key={row.id} className="rounded-md border border-border p-3">
+                <p className="text-sm font-semibold">{row.title}</p>
+                {row.description && (
+                  <p className="text-xs text-muted-foreground">{row.description}</p>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="mt-2 h-8 px-2"
+                  onClick={() => markRead.mutate(row.id)}
+                >
+                  Mark as read
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PanelCard>
       <PanelCard>
         {work.isLoading ? (
           <p className="text-sm text-muted-foreground">Loading assignments…</p>

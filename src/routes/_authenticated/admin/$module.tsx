@@ -8,6 +8,7 @@ import { LogisticsDashboard } from "@/components/admin/LogisticsDashboard";
 import { CustomersDashboard } from "@/components/admin/CustomersDashboard";
 import { SupportDashboard } from "@/components/admin/SupportDashboard";
 import { ReportsDashboard } from "@/components/admin/ReportsDashboard";
+import { NotificationsCentre } from "@/components/admin/NotificationsCentre";
 import { moduleDetails } from "@/components/admin/admin-config";
 
 const LIVE_HINT: Record<
@@ -64,6 +65,7 @@ function AdminModulePage() {
   if (key === "customers") return <CustomersDashboard />;
   if (key === "support") return <SupportDashboard />;
   if (key === "reports") return <ReportsDashboard />;
+  if (key === "notifications") return <NotificationsCentre />;
 
   return (
     <div className="space-y-7">

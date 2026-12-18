@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, ChevronLeft, ChevronRight, LogOut, Menu, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut, Menu, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -12,6 +12,7 @@ import { activeNavTarget } from "@/lib/admin-nav";
 import { AdminSearch } from "./AdminSearch";
 import { adminNav } from "./admin-config";
 import { navItemVisible } from "@/lib/access";
+import { NotificationBell } from "./NotificationBell";
 import type { AppRole } from "@/hooks/useAdmin";
 import { cn } from "@/lib/utils";
 
@@ -234,17 +235,7 @@ export function AdminShell() {
             </Button>
             <AdminSearch />
             <div className="ml-auto flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                aria-label="Notifications"
-                asChild
-              >
-                <Link to="/admin/$module" params={{ module: "notifications" }}>
-                  <Bell />
-                </Link>
-              </Button>
+              <NotificationBell />
               <div className="hidden text-right sm:block">
                 <p className="text-xs font-semibold capitalize">{roleLabel}</p>
                 <p className="text-[10px] text-muted-foreground">Secure session</p>
