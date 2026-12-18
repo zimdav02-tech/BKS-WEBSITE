@@ -28,7 +28,7 @@ const NAV_ROLES: Record<string, readonly AppRole[]> = {
   "/admin/get-cash": ["super_admin", "admin", "finance"],
   "/admin/customers": CONSOLE_ROLES,
   "/admin/payments": ["super_admin", "admin", "finance", "manager"],
-  "/admin/support": ["super_admin", "admin", "manager", "operations", "support"],
+  "/admin/support": ["super_admin", "admin", "manager", "operations", "support", "finance"],
   "/admin/employees": ["super_admin", "admin", "manager"],
   "/admin/reports": ["super_admin", "admin", "finance"],
   "/admin/cms": ["super_admin", "admin"],
@@ -105,6 +105,18 @@ export function canSeeCustomerPayments(roles: readonly AppRole[] | null | undefi
 
 export function canSeeCustomerSupport(roles: readonly AppRole[] | null | undefined) {
   return hasAnyRole(roles, ["super_admin", "admin", "manager", "operations", "support"]);
+}
+
+export function canHandleSupport(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager", "support"]);
+}
+
+export function canAssignSupport(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager"]);
+}
+
+export function canManageServiceRequests(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager", "operations"]);
 }
 
 export function canAssignWork(roles: readonly AppRole[] | null | undefined) {
