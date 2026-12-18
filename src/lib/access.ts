@@ -95,6 +95,18 @@ export function canSeeCargoPayments(roles: readonly AppRole[] | null | undefined
   return hasAnyRole(roles, ["super_admin", "admin", "finance", "manager"]);
 }
 
+export function canManageCustomerAccounts(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin"]);
+}
+
+export function canSeeCustomerPayments(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "finance", "manager"]);
+}
+
+export function canSeeCustomerSupport(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager", "operations", "support"]);
+}
+
 export function canAssignWork(roles: readonly AppRole[] | null | undefined) {
   return hasAnyRole(roles, ["super_admin", "admin", "manager", "operations"]);
 }

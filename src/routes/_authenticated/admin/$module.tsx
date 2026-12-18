@@ -5,6 +5,7 @@ import { AdminPageHeading, AdminPanel } from "@/components/admin/AdminUI";
 import { EmployeeAdmin } from "@/components/admin/EmployeeAdmin";
 import { TransfersDashboard } from "@/components/admin/TransfersDashboard";
 import { LogisticsDashboard } from "@/components/admin/LogisticsDashboard";
+import { CustomersDashboard } from "@/components/admin/CustomersDashboard";
 import { moduleDetails } from "@/components/admin/admin-config";
 
 const LIVE_HINT: Record<
@@ -58,6 +59,7 @@ function AdminModulePage() {
   if (key === "employees") return <EmployeeAdmin />;
   if (key === "transfers") return <TransfersDashboard />;
   if (key === "logistics") return <LogisticsDashboard />;
+  if (key === "customers") return <CustomersDashboard />;
 
   return (
     <div className="space-y-7">

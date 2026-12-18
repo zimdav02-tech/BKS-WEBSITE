@@ -1347,6 +1347,38 @@ export type Database = {
       }
       create_cargo_shipment: { Args: { _order_id: string }; Returns: Json }
       employment_blocks_staff: { Args: { _user_id: string }; Returns: boolean }
+      anonymise_customer_account: {
+        Args: { _customer_id: string; _reason: string }
+        Returns: Json
+      }
+      list_customer_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_bookings: number
+          booking_count: number
+          completed_bookings: number
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          latest_booking_at: string | null
+          pending_bookings: number
+          phone: string | null
+          status: string
+        }[]
+      }
+      note_customer_profile_view: {
+        Args: { _customer_id: string }
+        Returns: undefined
+      }
+      set_customer_account_status: {
+        Args: { _customer_id: string; _reason?: string | null; _status: string }
+        Returns: Json
+      }
+      update_customer_profile: {
+        Args: { _customer_id: string; _full_name: string; _phone?: string | null }
+        Returns: Json
+      }
       ensure_designated_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean

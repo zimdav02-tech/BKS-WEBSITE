@@ -10,6 +10,15 @@ export const Route = createFileRoute("/_authenticated")({
       const next = safeReturnPath(`${location.pathname}${location.searchStr}`);
       throw redirect({ to: "/auth", search: next ? { redirect: next } : {} });
     }
+    const profile = await supabase
+      .from("profiles")
+      .select("status")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    if (profile.data?.status === "suspended" || profile.data?.status === "anonymised") {
+      await supabase.auth.signOut();
+      throw redirect({ to: "/auth" });
+    }
     return { user: data.user };
   },
   component: () => <Outlet />,
