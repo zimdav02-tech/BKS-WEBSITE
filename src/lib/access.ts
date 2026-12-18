@@ -71,6 +71,10 @@ export function canReviewEmployees(roles: readonly AppRole[] | null | undefined)
   return hasAnyRole(roles, ["super_admin", "admin"]);
 }
 
+export function canViewEmployeeDirectory(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["super_admin", "admin", "manager"]);
+}
+
 export function canManageTransfers(roles: readonly AppRole[] | null | undefined) {
   return hasAnyRole(roles, ["super_admin", "admin", "manager", "operations"]);
 }

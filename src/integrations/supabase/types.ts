@@ -669,6 +669,28 @@ export type Database = {
         }
         Relationships: []
       }
+      department_details: {
+        Row: {
+          department: Database["public"]["Enums"]["staff_department"]
+          label: string
+          summary: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          department: Database["public"]["Enums"]["staff_department"]
+          label: string
+          summary?: string | null
+          updated_at?: string
+        }
+        Update: {
+          department?: Database["public"]["Enums"]["staff_department"]
+          label?: string
+          summary?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
           category: Database["public"]["Enums"]["document_category"]
@@ -710,8 +732,11 @@ export type Database = {
         Row: {
           application_note: string | null
           created_at: string
+          decision_reason: string | null
           department: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref: string
           employment_status: string
+          job_title: string | null
           requested_role: Database["public"]["Enums"]["app_role"] | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -723,8 +748,11 @@ export type Database = {
         Insert: {
           application_note?: string | null
           created_at?: string
+          decision_reason?: string | null
           department?: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref?: string
           employment_status?: string
+          job_title?: string | null
           requested_role?: Database["public"]["Enums"]["app_role"] | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -735,8 +763,11 @@ export type Database = {
         Update: {
           application_note?: string | null
           created_at?: string
+          decision_reason?: string | null
           department?: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref?: string
           employment_status?: string
+          job_title?: string | null
           requested_role?: Database["public"]["Enums"]["app_role"] | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -1513,6 +1544,31 @@ export type Database = {
         }
         Returns: string
       }
+      manage_employee_account: {
+        Args: {
+          _decision: string
+          _department: Database["public"]["Enums"]["staff_department"]
+          _reason: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: Json
+      }
+      update_department_summary: {
+        Args: {
+          _department: Database["public"]["Enums"]["staff_department"]
+          _summary: string
+        }
+        Returns: Json
+      }
+      update_employee_details: {
+        Args: {
+          _job_title: string
+          _staff_note: string
+          _user_id: string
+        }
+        Returns: Json
+      }
       review_employee_application: {
         Args: {
           _decision: string
@@ -1523,8 +1579,11 @@ export type Database = {
         Returns: {
           application_note: string | null
           created_at: string
+          decision_reason: string | null
           department: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref: string
           employment_status: string
+          job_title: string | null
           requested_role: Database["public"]["Enums"]["app_role"] | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1577,8 +1636,11 @@ export type Database = {
         Returns: {
           application_note: string | null
           created_at: string
+          decision_reason: string | null
           department: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref: string
           employment_status: string
+          job_title: string | null
           requested_role: Database["public"]["Enums"]["app_role"] | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1620,8 +1682,11 @@ export type Database = {
         Returns: {
           application_note: string | null
           created_at: string
+          decision_reason: string | null
           department: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref: string
           employment_status: string
+          job_title: string | null
           requested_role: Database["public"]["Enums"]["app_role"] | null
           reviewed_at: string | null
           reviewed_by: string | null
