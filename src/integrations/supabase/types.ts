@@ -610,29 +610,99 @@ export type Database = {
       }
       conversations: {
         Row: {
+          assigned_to: string | null
+          booking_id: string | null
+          cargo_order_id: string | null
+          category: string
+          client_request_id: string | null
           created_at: string
+          department: Database["public"]["Enums"]["staff_department"] | null
+          due_at: string | null
           id: string
           last_message_at: string
+          priority: string
+          reference: string
+          resolution_note: string | null
           subject: string
+          support_status: string
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          assigned_to?: string | null
+          booking_id?: string | null
+          cargo_order_id?: string | null
+          category?: string
+          client_request_id?: string | null
           created_at?: string
+          department?: Database["public"]["Enums"]["staff_department"] | null
+          due_at?: string | null
           id?: string
           last_message_at?: string
+          priority?: string
+          reference?: string
+          resolution_note?: string | null
           subject?: string
+          support_status?: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          assigned_to?: string | null
+          booking_id?: string | null
+          cargo_order_id?: string | null
+          category?: string
+          client_request_id?: string | null
           created_at?: string
+          department?: Database["public"]["Enums"]["staff_department"] | null
+          due_at?: string | null
           id?: string
           last_message_at?: string
+          priority?: string
+          reference?: string
+          resolution_note?: string | null
           subject?: string
+          support_status?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_cargo_order_id_fkey"
+            columns: ["cargo_order_id"]
+            isOneToOne: false
+            referencedRelation: "cargo_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      department_details: {
+        Row: {
+          department: Database["public"]["Enums"]["staff_department"]
+          label: string
+          summary: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          department: Database["public"]["Enums"]["staff_department"]
+          label: string
+          summary?: string | null
+          updated_at?: string
+        }
+        Update: {
+          department?: Database["public"]["Enums"]["staff_department"]
+          label?: string
+          summary?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -677,8 +747,11 @@ export type Database = {
         Row: {
           application_note: string | null
           created_at: string
+          decision_reason: string | null
           department: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref: string
           employment_status: string
+          job_title: string | null
           requested_role: Database["public"]["Enums"]["app_role"] | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -690,8 +763,11 @@ export type Database = {
         Insert: {
           application_note?: string | null
           created_at?: string
+          decision_reason?: string | null
           department?: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref: string
           employment_status?: string
+          job_title?: string | null
           requested_role?: Database["public"]["Enums"]["app_role"] | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -702,8 +778,11 @@ export type Database = {
         Update: {
           application_note?: string | null
           created_at?: string
+          decision_reason?: string | null
           department?: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref?: string
           employment_status?: string
+          job_title?: string | null
           requested_role?: Database["public"]["Enums"]["app_role"] | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -721,6 +800,7 @@ export type Database = {
           conversation_id: string
           created_at: string
           id: string
+          is_internal: boolean
           read_at: string | null
           sender_id: string
           updated_at: string
@@ -733,6 +813,7 @@ export type Database = {
           conversation_id: string
           created_at?: string
           id?: string
+          is_internal?: boolean
           read_at?: string | null
           sender_id: string
           updated_at?: string
@@ -744,6 +825,7 @@ export type Database = {
           conversation_id?: string
           created_at?: string
           id?: string
+          is_internal?: boolean
           read_at?: string | null
           sender_id?: string
           updated_at?: string
@@ -758,14 +840,39 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          category: string
+          enabled: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          enabled?: boolean
+          user_id: string
+        }
+        Update: {
+          category?: string
+          enabled?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           action_url: string | null
           category: string
           created_at: string
+          created_by: string | null
           description: string | null
+          event_key: string | null
+          expires_at: string | null
           id: string
           is_read: boolean
+          kind: string
+          priority: string
+          reference: string | null
           title: string
           updated_at: string
           user_id: string
@@ -775,9 +882,15 @@ export type Database = {
           action_url?: string | null
           category?: string
           created_at?: string
+          created_by?: string | null
           description?: string | null
+          event_key?: string | null
+          expires_at?: string | null
           id?: string
           is_read?: boolean
+          kind?: string
+          priority?: string
+          reference?: string | null
           title: string
           updated_at?: string
           user_id: string
@@ -786,9 +899,15 @@ export type Database = {
           action_url?: string | null
           category?: string
           created_at?: string
+          created_by?: string | null
           description?: string | null
+          event_key?: string | null
+          expires_at?: string | null
           id?: string
           is_read?: boolean
+          kind?: string
+          priority?: string
+          reference?: string | null
           title?: string
           updated_at?: string
           user_id?: string
@@ -1254,6 +1373,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_is_open: { Args: { _user_id: string }; Returns: boolean }
+      admin_report: {
+        Args: {
+          _category?: string
+          _department?: string
+          _from?: string
+          _row_limit?: number
+          _section?: string
+          _status?: string
+          _to?: string
+        }
+        Returns: Json
+      }
+      anonymise_customer_account: {
+        Args: { _customer_id: string; _reason: string }
+        Returns: Json
+      }
       apartment_busy_ranges: {
         Args: { _apartment_id: string }
         Returns: {
@@ -1346,6 +1482,25 @@ export type Database = {
         Returns: Json
       }
       create_cargo_shipment: { Args: { _order_id: string }; Returns: Json }
+      create_support_ticket: {
+        Args: {
+          _body: string
+          _booking_id: string
+          _cargo_order_id: string
+          _category: string
+          _customer_id: string
+          _department: Database["public"]["Enums"]["staff_department"]
+          _priority: string
+          _request_id: string
+          _subject: string
+        }
+        Returns: Json
+      }
+      customer_staff_roles: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["app_role"][]
+      }
+      deactivate_announcement: { Args: { _id: string }; Returns: undefined }
       employment_blocks_staff: { Args: { _user_id: string }; Returns: boolean }
       ensure_designated_super_admin: {
         Args: Record<PropertyKey, never>
@@ -1378,8 +1533,58 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_customer_record: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      list_customer_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_bookings: number
+          booking_count: number
+          completed_bookings: number
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          latest_booking_at: string
+          pending_bookings: number
+          phone: string
+          status: string
+        }[]
+      }
+      manage_employee_account: {
+        Args: {
+          _decision: string
+          _department: Database["public"]["Enums"]["staff_department"]
+          _reason: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: Json
+      }
+      note_customer_profile_view: {
+        Args: { _customer_id: string }
+        Returns: undefined
+      }
+      notify_event: {
+        Args: {
+          _action_url: string
+          _category: string
+          _created_by?: string
+          _department?: Database["public"]["Enums"]["staff_department"]
+          _description: string
+          _essential?: boolean
+          _event_key?: string
+          _expires_at?: string
+          _kind?: string
+          _priority?: string
+          _reference?: string
+          _roles: Database["public"]["Enums"]["app_role"][]
+          _title: string
+          _user_ids: string[]
+        }
+        Returns: number
+      }
       notify_roles: {
         Args: {
           _action_url: string
@@ -1399,6 +1604,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      publish_announcement: {
+        Args: {
+          _all_approved?: boolean
+          _department?: Database["public"]["Enums"]["staff_department"]
+          _expires_at?: string
+          _message: string
+          _priority: string
+          _roles?: Database["public"]["Enums"]["app_role"][]
+          _title: string
+        }
+        Returns: string
+      }
       quote_customer_booking: {
         Args: {
           _apartment_id?: string
@@ -1409,6 +1626,18 @@ export type Database = {
         }
         Returns: Json
       }
+      record_report_export: {
+        Args: {
+          _category?: string
+          _department?: string
+          _format: string
+          _from?: string
+          _section: string
+          _status?: string
+          _to?: string
+        }
+        Returns: string
+      }
       record_staff_action: {
         Args: {
           _action: string
@@ -1417,6 +1646,81 @@ export type Database = {
           _entity_type: string
         }
         Returns: string
+      }
+      report_bookings: {
+        Args: {
+          _category: string
+          _department: string
+          _from: string
+          _status: string
+          _to: string
+        }
+        Returns: {
+          created_at: string
+          currency: string
+          departments: string[]
+          id: string
+          kinds: string[]
+          reference: string
+          status: string
+          total_amount: number
+          user_id: string
+        }[]
+      }
+      report_context: { Args: { _department: string }; Returns: Json }
+      report_in_period: {
+        Args: { _at: string; _from: string; _to: string }
+        Returns: boolean
+      }
+      report_lusaka_day: { Args: { _at: string }; Returns: string }
+      report_payments: {
+        Args: { _category: string; _department: string; _status: string }
+        Returns: {
+          amount: number
+          booking_id: string
+          created_at: string
+          currency: string
+          id: string
+          received_at: string
+          reference: string
+          reviewed_at: string
+          status: string
+          user_id: string
+        }[]
+      }
+      report_service_department: { Args: { _kind: string }; Returns: string }
+      report_status_applies: {
+        Args: { _status: string; _values: string[] }
+        Returns: boolean
+      }
+      report_support_category: { Args: { _category: string }; Returns: string }
+      require_customer_manager: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      require_customer_reader: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      require_customer_target: {
+        Args: { _customer_id: string }
+        Returns: {
+          avatar_url: string | null
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          is_verified: boolean
+          phone: string | null
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       review_employee_application: {
         Args: {
@@ -1428,8 +1732,11 @@ export type Database = {
         Returns: {
           application_note: string | null
           created_at: string
+          decision_reason: string | null
           department: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref: string
           employment_status: string
+          job_title: string | null
           requested_role: Database["public"]["Enums"]["app_role"] | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1474,6 +1781,10 @@ export type Database = {
         Args: { _failure_reason: string; _shipment_id: string; _status: string }
         Returns: Json
       }
+      set_customer_account_status: {
+        Args: { _customer_id: string; _reason: string; _status: string }
+        Returns: Json
+      }
       set_employee_department: {
         Args: {
           _department: Database["public"]["Enums"]["staff_department"]
@@ -1482,8 +1793,11 @@ export type Database = {
         Returns: {
           application_note: string | null
           created_at: string
+          decision_reason: string | null
           department: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref: string
           employment_status: string
+          job_title: string | null
           requested_role: Database["public"]["Enums"]["app_role"] | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1497,6 +1811,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_notification_preference: {
+        Args: { _category: string; _enabled: boolean }
+        Returns: undefined
       }
       submit_customer_booking: {
         Args: {
@@ -1525,8 +1843,11 @@ export type Database = {
         Returns: {
           application_note: string | null
           created_at: string
+          decision_reason: string | null
           department: Database["public"]["Enums"]["staff_department"] | null
+          employee_ref: string
           employment_status: string
+          job_title: string | null
           requested_role: Database["public"]["Enums"]["app_role"] | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1540,6 +1861,11 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      support_can_handle: { Args: Record<PropertyKey, never>; Returns: boolean }
+      support_transition_allowed: {
+        Args: { _from: string; _to: string }
+        Returns: boolean
       }
       transfer_actor_allowed: {
         Args: Record<PropertyKey, never>
@@ -1596,6 +1922,34 @@ export type Database = {
           _packages: number
           _weight: number
           _width_cm: number
+        }
+        Returns: Json
+      }
+      update_customer_profile: {
+        Args: { _customer_id: string; _full_name: string; _phone: string }
+        Returns: Json
+      }
+      update_department_summary: {
+        Args: {
+          _department: Database["public"]["Enums"]["staff_department"]
+          _summary: string
+        }
+        Returns: Json
+      }
+      update_employee_details: {
+        Args: { _job_title: string; _staff_note: string; _user_id: string }
+        Returns: Json
+      }
+      update_support_ticket: {
+        Args: {
+          _assignee: string
+          _category: string
+          _conversation_id: string
+          _department: Database["public"]["Enums"]["staff_department"]
+          _due_at: string
+          _priority: string
+          _resolution: string
+          _status: string
         }
         Returns: Json
       }

@@ -11,7 +11,7 @@ export type ReportQuery = {
 };
 
 function blank(value: string) {
-  return value && value !== "all" ? value : null;
+  return value && value !== "all" ? value : undefined;
 }
 
 export function useAdminReport(query: ReportQuery) {
@@ -24,7 +24,7 @@ export function useAdminReport(query: ReportQuery) {
         _department: blank(query.department),
         _category: blank(query.category),
         _status: blank(query.status),
-        _section: null,
+        _section: undefined,
         _row_limit: 80,
       });
       if (error) throw error;

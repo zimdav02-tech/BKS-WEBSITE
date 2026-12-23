@@ -25,6 +25,11 @@ function failure(error: { message: string } | null, fallback: string) {
   if (error) throw new Error(error.message);
 }
 
+function nullableArg<T>(value: T | null): T {
+  // Postgres accepts NULL here; generated Supabase arguments do not express that nullability.
+  return value as T;
+}
+
 export function useSupportCenter(roles: AppRole[] | null) {
   return useQuery({
     queryKey: ["admin", "support-center"],
@@ -121,10 +126,10 @@ export function useSupportActions(roles: AppRole[] | null) {
         _subject: input.subject,
         _category: input.category,
         _priority: input.priority,
-        _department: input.department as Database["public"]["Enums"]["staff_department"] | null,
+        _department: nullableArg(input.department as Database["public"]["Enums"]["staff_department"] | null),
         _body: input.body,
-        _booking_id: null,
-        _cargo_order_id: null,
+        _booking_id: nullableArg<string>(null),
+        _cargo_order_id: nullableArg<string>(null),
         _request_id: input.requestId,
       });
       failure(error, "The ticket could not be created");
@@ -149,10 +154,10 @@ export function useSupportActions(roles: AppRole[] | null) {
         _status: input.status,
         _priority: input.priority,
         _category: input.category,
-        _department: input.department as Database["public"]["Enums"]["staff_department"] | null,
-        _assignee: input.assignee,
+        _department: nullableArg(input.department as Database["public"]["Enums"]["staff_department"] | null),
+        _assignee: nullableArg(input.assignee),
         _resolution: input.resolution,
-        _due_at: input.dueAt,
+        _due_at: nullableArg(input.dueAt),
       });
       failure(error, "The ticket could not be updated");
     },

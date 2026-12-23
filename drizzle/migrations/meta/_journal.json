@@ -64,6 +64,48 @@
       "when": 1798039364718,
       "tag": "0008_restrict_private_catalogue_image_downloads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798039426360,
+      "tag": "0009_admin_customer_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798039431871,
+      "tag": "0010_admin_support_center",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798039437231,
+      "tag": "0011_admin_employee_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798039443068,
+      "tag": "0012_admin_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798039454399,
+      "tag": "0013_admin_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798039470072,
+      "tag": "0014_default_support_ticket_reference",
+      "breakpoints": true
     }
   ]
 }
