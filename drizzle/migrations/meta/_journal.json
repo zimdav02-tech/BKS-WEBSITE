@@ -57,6 +57,13 @@
       "when": 1797556098733,
       "tag": "0007_restore_cargo_aware_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798039364718,
+      "tag": "0008_restrict_private_catalogue_image_downloads",
+      "breakpoints": true
     }
   ]
 }
