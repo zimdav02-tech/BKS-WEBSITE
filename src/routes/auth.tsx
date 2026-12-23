@@ -6,6 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { destinationForAccess, loadMyStaffAccess } from "@/hooks/useAdmin";
 import { safeReturnPath } from "@/lib/customer-booking";
+import {
+  isEmailNotConfirmed,
+  isInvalidCredentials,
+  normalizeEmail,
+  readAuthCallbackError,
+} from "@/lib/customer-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +53,8 @@ function AuthPage() {
   const [showSignUpPassword, setShowSignUpPassword] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [showReset, setShowReset] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [signInEmail, setSignInEmail] = useState("");
 
   useEffect(() => {
     if (redirectTo) sessionStorage.setItem(RETURN_KEY, redirectTo);
@@ -65,6 +73,10 @@ function AuthPage() {
 
   useEffect(() => {
     let active = true;
+    const callbackError = readAuthCallbackError();
+    if (callbackError) {
+      toast.error("Email link could not be completed", { description: callbackError });
+    }
     (async () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session || !active) return;
@@ -77,16 +89,38 @@ function AuthPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function resendConfirmation(email: string): Promise<void> {
+    const address = normalizeEmail(email);
+    if (!address) return;
+    setLoading(true);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: address,
+      options: { emailRedirectTo: `${window.location.origin}/auth` },
+    });
+    setLoading(false);
+    if (error) {
+      toast.error("Verification email could not be sent", { description: error.message });
+      return;
+    }
+    toast.success("Verification email sent", {
+      description: "Check your inbox to confirm the account.",
+    });
+  }
+
   async function handleSignIn(e: React.FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const email = normalizeEmail(String(form.get("email") ?? ""));
+    const password = String(form.get("password") ?? "");
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({
-      email: String(form.get("email")),
-      password: String(form.get("password")),
-    });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       setLoading(false);
+      if (isEmailNotConfirmed(error)) {
+        setPendingEmail(email);
+        setSignInEmail(email);
+      }
       toast.error("Could not sign in", { description: error.message });
       return;
     }
@@ -98,24 +132,54 @@ function AuthPage() {
   async function handleSignUp(e: React.FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const email = normalizeEmail(String(form.get("email") ?? ""));
+    const password = String(form.get("password") ?? "");
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email: String(form.get("email")),
-      password: String(form.get("password")),
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
       options: {
         emailRedirectTo: `${window.location.origin}/auth`,
-        data: { full_name: String(form.get("name") ?? "") },
+        data: { full_name: String(form.get("name") ?? "").trim() },
       },
     });
-    setLoading(false);
     if (error) {
+      setLoading(false);
       toast.error("Could not create account", { description: error.message });
       return;
     }
-    toast.success("Account created", { description: "You can now sign in." });
-    const { data: session } = await supabase.auth.getSession();
-    if (!session.session) return;
-    await continueAfterAuth();
+    if (data.session) {
+      setLoading(false);
+      toast.success("Account created");
+      await continueAfterAuth();
+      return;
+    }
+
+    // Supabase accepts a second signup for an unconfirmed email and sends another
+    // message, but it keeps the password from the first registration. Checking the
+    // submitted password stops the portal from claiming that a new password was saved.
+    const probe = await supabase.auth.signInWithPassword({ email, password });
+    setLoading(false);
+    if (!probe.error) {
+      await continueAfterAuth();
+      return;
+    }
+    if (isEmailNotConfirmed(probe.error)) {
+      setPendingEmail(email);
+      setSignInEmail(email);
+      toast.success("Check your email", {
+        description: "Verify your email address before signing in.",
+      });
+      return;
+    }
+    if (isInvalidCredentials(probe.error)) {
+      toast.error("This email is already registered", {
+        description:
+          "The password does not match the account created earlier. Sign in with the original password, or reset your password.",
+      });
+      return;
+    }
+    toast.error("Could not finish registration", { description: probe.error.message });
   }
 
   async function handleGoogle(): Promise<void> {
@@ -133,7 +197,7 @@ function AuthPage() {
   async function handleResetPassword(): Promise<void> {
     if (!resetEmail) return;
     setLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
+    const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(resetEmail), {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setLoading(false);
@@ -194,7 +258,15 @@ function AuthPage() {
               <form className="mt-6 grid gap-4" onSubmit={handleSignIn}>
                 <div className="grid gap-2">
                   <Label htmlFor="si-email">Email</Label>
-                  <Input id="si-email" name="email" type="email" required autoComplete="email" />
+                  <Input
+                    id="si-email"
+                    name="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={signInEmail}
+                    onChange={(event) => setSignInEmail(event.target.value)}
+                  />
                 </div>
                 <div className="grid gap-2">
                   <div className="flex items-center justify-between">
@@ -253,6 +325,23 @@ function AuthPage() {
                   {loading ? "Signing in…" : "Sign in"}
                 </Button>
               </form>
+              {pendingEmail && (
+                <div className="mt-4 rounded-lg border bg-muted/40 p-3 text-sm">
+                  <p>
+                    Confirm {pendingEmail} before signing in. Open the verification link sent to
+                    that address.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-3"
+                    disabled={loading}
+                    onClick={() => void resendConfirmation(pendingEmail)}
+                  >
+                    Resend verification email
+                  </Button>
+                </div>
+              )}
             </TabsContent>
 
             <TabsContent value="register">
@@ -293,6 +382,23 @@ function AuthPage() {
                   {loading ? "Creating account…" : "Create account"}
                 </Button>
               </form>
+              {pendingEmail && (
+                <div className="mt-4 rounded-lg border bg-muted/40 p-3 text-sm">
+                  <p>
+                    Account created for {pendingEmail}. Verify that email address before signing in.
+                    If you registered more than once, use the password from the first registration.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-3"
+                    disabled={loading}
+                    onClick={() => void resendConfirmation(pendingEmail)}
+                  >
+                    Resend verification email
+                  </Button>
+                </div>
+              )}
             </TabsContent>
           </Tabs>
 

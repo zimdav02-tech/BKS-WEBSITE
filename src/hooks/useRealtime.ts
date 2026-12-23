@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -16,10 +16,13 @@ export function useRealtimeInvalidate(
 ): RealtimeLinkStatus {
   const queryClient = useQueryClient();
   const key = tables.join(",");
+  const instanceId = useId();
   const [status, setStatus] = useState<RealtimeLinkStatus>("connecting");
 
   useEffect(() => {
-    const channel = supabase.channel(channelName);
+    // Supabase reuses a channel with the same name. A second subscriber would
+    // then add callbacks after subscribe and crash the page.
+    const channel = supabase.channel(`${channelName}:${instanceId}`);
     for (const table of key.split(",").filter(Boolean)) {
       channel.on(
         "postgres_changes",
@@ -41,7 +44,7 @@ export function useRealtimeInvalidate(
       setStatus("connecting");
       void supabase.removeChannel(channel);
     };
-  }, [channelName, key, filter, queryClient]);
+  }, [channelName, key, filter, queryClient, instanceId]);
 
   return status;
 }
