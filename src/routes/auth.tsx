@@ -55,6 +55,7 @@ function AuthPage() {
   const [showReset, setShowReset] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
   const [signInEmail, setSignInEmail] = useState("");
+  const [authTab, setAuthTab] = useState("signin");
 
   useEffect(() => {
     if (redirectTo) sessionStorage.setItem(RETURN_KEY, redirectTo);
@@ -120,6 +121,12 @@ function AuthPage() {
       if (isEmailNotConfirmed(error)) {
         setPendingEmail(email);
         setSignInEmail(email);
+        toast.error("Could not sign in", {
+          description:
+            "Your email address has not yet been verified. Please check your inbox and confirm your email before signing in.",
+          duration: 10000,
+        });
+        return;
       }
       toast.error("Could not sign in", { description: error.message });
       return;
@@ -149,27 +156,26 @@ function AuthPage() {
       return;
     }
     if (data.session) {
-      setLoading(false);
-      toast.success("Account created");
-      await continueAfterAuth();
-      return;
+      // Registration must not leave the customer signed in before they verify.
+      await supabase.auth.signOut();
     }
 
     // Supabase accepts a second signup for an unconfirmed email and sends another
     // message, but it keeps the password from the first registration. Checking the
     // submitted password stops the portal from claiming that a new password was saved.
     const probe = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
     if (!probe.error) {
-      await continueAfterAuth();
-      return;
+      await supabase.auth.signOut();
     }
-    if (isEmailNotConfirmed(probe.error)) {
+    setLoading(false);
+    if (!probe.error || isEmailNotConfirmed(probe.error)) {
       setPendingEmail(email);
       setSignInEmail(email);
-      toast.success("Check your email", {
-        description: "Verify your email address before signing in.",
-      });
+      setAuthTab("signin");
+      toast.success(
+        "Account created successfully! Please check your email and verify your email address before signing in.",
+        { duration: 12000 },
+      );
       return;
     }
     if (isInvalidCredentials(probe.error)) {
@@ -248,14 +254,18 @@ function AuthPage() {
             </Link>
           </p>
 
-          <Tabs defaultValue="signin" className="mt-8">
+          <Tabs value={authTab} onValueChange={setAuthTab} className="mt-8">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="signin">Sign in</TabsTrigger>
               <TabsTrigger value="register">Register</TabsTrigger>
             </TabsList>
 
             <TabsContent value="signin">
-              <form className="mt-6 grid gap-4" onSubmit={handleSignIn}>
+              <p className="mt-6 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+                Please verify your email address using the confirmation link sent to your registered
+                email before signing in.
+              </p>
+              <form className="mt-4 grid gap-4" onSubmit={handleSignIn}>
                 <div className="grid gap-2">
                   <Label htmlFor="si-email">Email</Label>
                   <Input
@@ -325,23 +335,17 @@ function AuthPage() {
                   {loading ? "Signing in…" : "Sign in"}
                 </Button>
               </form>
-              {pendingEmail && (
-                <div className="mt-4 rounded-lg border bg-muted/40 p-3 text-sm">
-                  <p>
-                    Confirm {pendingEmail} before signing in. Open the verification link sent to
-                    that address.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="mt-3"
-                    disabled={loading}
-                    onClick={() => void resendConfirmation(pendingEmail)}
-                  >
-                    Resend verification email
-                  </Button>
-                </div>
-              )}
+              <div className="mt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={loading || !(pendingEmail || signInEmail)}
+                  onClick={() => void resendConfirmation(pendingEmail || signInEmail)}
+                >
+                  Resend verification email
+                </Button>
+              </div>
             </TabsContent>
 
             <TabsContent value="register">
@@ -382,23 +386,6 @@ function AuthPage() {
                   {loading ? "Creating account…" : "Create account"}
                 </Button>
               </form>
-              {pendingEmail && (
-                <div className="mt-4 rounded-lg border bg-muted/40 p-3 text-sm">
-                  <p>
-                    Account created for {pendingEmail}. Verify that email address before signing in.
-                    If you registered more than once, use the password from the first registration.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="mt-3"
-                    disabled={loading}
-                    onClick={() => void resendConfirmation(pendingEmail)}
-                  >
-                    Resend verification email
-                  </Button>
-                </div>
-              )}
             </TabsContent>
           </Tabs>
 
