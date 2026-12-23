@@ -151,6 +151,14 @@ export function PortalShell() {
                   </SheetHeader>
                   <div className="max-h-[70vh] overflow-y-auto px-4 pb-8">
                     <NavList onNavigate={() => setMobileOpen(false)} />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="mt-4 w-full justify-start"
+                      onClick={() => void signOut()}
+                    >
+                      <LogOut /> Sign out
+                    </Button>
                   </div>
                 </SheetContent>
               </Sheet>
