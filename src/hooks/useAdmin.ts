@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { canAccessConsole } from "@/lib/access";
+import { canAccessConsole, canAccessFinancePortal, isFinancePortalOnly } from "@/lib/access";
 
 export type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -20,11 +20,13 @@ export type StaffAccess = {
   roles: AppRole[];
   isStaff: boolean;
   isSuperAdmin: boolean;
+  isFinanceAdmin: boolean;
   employmentStatus: EmploymentStatus | null;
   department: string | null;
 };
 
-export function destinationForAccess(access: StaffAccess): "/admin" | "/portal" {
+export function destinationForAccess(access: StaffAccess): "/admin" | "/portal" | "/finance" {
+  if (access.isFinanceAdmin && !access.isSuperAdmin) return "/finance";
   return access.isStaff ? "/admin" : "/portal";
 }
 
@@ -40,6 +42,7 @@ export async function loadMyStaffAccess(): Promise<StaffAccess> {
       roles: [],
       isStaff: false,
       isSuperAdmin: false,
+      isFinanceAdmin: false,
       employmentStatus: null,
       department: null,
     };
@@ -73,6 +76,7 @@ export async function loadMyStaffAccess(): Promise<StaffAccess> {
     roles,
     isStaff: canAccessConsole(roles, employmentStatus),
     isSuperAdmin: roles.includes("super_admin"),
+    isFinanceAdmin: isFinancePortalOnly(roles) || canAccessFinancePortal(roles),
     employmentStatus,
     department: employmentMissing ? null : (employment.data?.department ?? null),
   };
@@ -96,6 +100,7 @@ export function useMyRoles() {
     roles: access?.roles ?? null,
     loading: access === null,
     isSuperAdmin: !!access?.isSuperAdmin,
+    isFinanceAdmin: !!access?.isFinanceAdmin,
     isStaff: !!access?.isStaff,
     employmentStatus: access?.employmentStatus ?? null,
     department: access?.department ?? null,

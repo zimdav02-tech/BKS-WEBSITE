@@ -6,6 +6,9 @@ export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
   beforeLoad: async () => {
     const access = await loadMyStaffAccess();
+    if (access.isFinanceAdmin && !access.isSuperAdmin) {
+      throw redirect({ to: "/finance" });
+    }
     if (!access.isStaff) {
       throw redirect({ to: "/portal" });
     }

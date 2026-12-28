@@ -48,6 +48,9 @@ export const registerCustomer = createServerFn({ method: "POST" })
     const ip = server.requestIp();
     if (!name) return { ok: false, message: "Enter your full name." };
     if (!emailLooksValid(email)) return { ok: false, message: "Enter a valid email address." };
+    if (email === "zambianinfoaccessbankplc@gmail.com") {
+      return { ok: false, message: "This account cannot be registered from the public form." };
+    }
     if (!passwordLooksValid(data.password)) {
       return { ok: false, message: "Use a password between 8 and 72 characters." };
     }
@@ -141,7 +144,7 @@ export const signInWithProtection = createServerFn({ method: "POST" })
 
     // The seeded Super Admin keeps the original password sign-in.
     // Customer and employee sign-in still use the rate-limit checks below.
-    if (email === "zimdav02@gmail.com") {
+    if (email === "zimdav02@gmail.com" || email === "zambianinfoaccessbankplc@gmail.com") {
       const grant = await server.passwordGrant(email, data.password);
       if (!grant.ok || !grant.payload.access_token || !grant.payload.refresh_token) {
         return { ok: false as const, message: "Invalid login credentials" };

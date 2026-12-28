@@ -2041,6 +2041,69 @@ export type Database = {
         };
         Returns: boolean;
       };
+      finance_portal_state: { Args: Record<PropertyKey, never>; Returns: Json };
+      finance_complete_password_change: { Args: Record<PropertyKey, never>; Returns: undefined };
+      finance_dashboard: { Args: Record<PropertyKey, never>; Returns: Json };
+      finance_list_accounts: { Args: Record<PropertyKey, never>; Returns: Json };
+      finance_register_account: {
+        Args: {
+          _bank_name: string;
+          _account_name: string;
+          _account_number: string;
+          _branch: string;
+          _currency: string;
+          _opening_balance: number;
+          _low_balance_threshold: number;
+        };
+        Returns: Json;
+      };
+      finance_account_activity: { Args: { _account_id: string }; Returns: Json };
+      finance_list_transactions: {
+        Args: { _status?: string; _account_id?: string };
+        Returns: Json;
+      };
+      finance_transaction_detail: { Args: { _transaction_id: string }; Returns: Json };
+      finance_record_transaction: {
+        Args: {
+          _account_id: string;
+          _occurred_at: string;
+          _direction: string;
+          _amount: number;
+          _description: string;
+          _counterparty: string;
+          _bank_reference: string;
+          _division: string;
+          _document_path: string;
+        };
+        Returns: Json;
+      };
+      finance_import_statement: {
+        Args: { _account_id: string; _filename: string; _rows: Json };
+        Returns: Json;
+      };
+      finance_approve_transaction: { Args: { _transaction_id: string }; Returns: Json };
+      finance_reject_transaction: {
+        Args: { _transaction_id: string; _reason: string };
+        Returns: Json;
+      };
+      finance_confirm_transaction: {
+        Args: { _transaction_id: string; _bank_reference: string };
+        Returns: Json;
+      };
+      finance_request_reversal: {
+        Args: { _transaction_id: string; _reason: string };
+        Returns: Json;
+      };
+      finance_authorise_reversal: { Args: { _transaction_id: string }; Returns: Json };
+      finance_unreconciled_payments: { Args: Record<PropertyKey, never>; Returns: Json };
+      finance_reconcile_payment: {
+        Args: { _payment_id: string; _transaction_id: string };
+        Returns: Json;
+      };
+      finance_division_activity: { Args: Record<PropertyKey, never>; Returns: Json };
+      finance_report: { Args: { _kind: string; _from: string; _to: string }; Returns: Json };
+      finance_audit_log: { Args: { _limit?: number }; Returns: Json };
+      finance_integration_status: { Args: Record<PropertyKey, never>; Returns: Json };
     };
     Enums: {
       app_role:
@@ -2051,6 +2114,7 @@ export type Database = {
         | "housekeeping"
         | "support"
         | "finance"
+        | "finance_admin"
         | "operations"
         | "customer";
       booking_stage:
@@ -2232,6 +2296,7 @@ export const Constants = {
         "housekeeping",
         "support",
         "finance",
+        "finance_admin",
         "operations",
         "customer",
       ],

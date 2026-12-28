@@ -44,7 +44,9 @@ export function safeReturnPath(value: string | null | undefined): string | null 
     path === "/services" ||
     path.startsWith("/services/") ||
     path === "/portal" ||
-    path.startsWith("/portal/");
+    path.startsWith("/portal/") ||
+    path === "/finance" ||
+    path.startsWith("/finance/");
   return allowed ? value : null;
 }
 
