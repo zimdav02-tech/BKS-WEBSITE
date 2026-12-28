@@ -93,7 +93,10 @@ export function useCustomerDetail(customerId: string | null, roles: readonly App
         ...new Set((transfers.data ?? []).map((row) => row.vehicle_id).filter(Boolean)),
       ] as string[];
       const vehicles = vehicleIds.length
-        ? await supabase.from("vehicles").select("id, name, registration").in("id", vehicleIds)
+        ? await supabase
+            .from("staff_vehicle_catalogue")
+            .select("id, name, registration")
+            .in("id", vehicleIds)
         : { data: [], error: null };
       return {
         bookings: bookings.data ?? [],

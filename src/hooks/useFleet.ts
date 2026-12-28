@@ -50,7 +50,7 @@ export function usePublicFleet() {
     queryKey: ["public", "vehicles"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("vehicles")
+        .from("vehicle_listings")
         .select(
           "id, name, registration, category, make, model, year, images, daily_rate, hourly_rate, seats, transmission, fuel_type, status, is_active",
         )

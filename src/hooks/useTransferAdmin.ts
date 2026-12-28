@@ -38,7 +38,7 @@ function missing(error: { message: string } | null, token: string) {
 
 async function loadVehicles() {
   const result = await supabase
-    .from("vehicles")
+    .from("staff_vehicle_catalogue")
     .select("id, name, registration, is_active")
     .order("name");
   if (result.error) throw result.error;

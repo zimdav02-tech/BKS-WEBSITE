@@ -59,7 +59,10 @@ export function useCargoAdmin(roles: readonly AppRole[] | null) {
               .in("id", [...new Set([...userIds, ...driverIds])])
           : Promise.resolve({ data: [], error: null }),
         vehicleIds.length
-          ? supabase.from("vehicles").select("id, name, registration").in("id", vehicleIds)
+          ? supabase
+              .from("staff_vehicle_catalogue")
+              .select("id, name, registration")
+              .in("id", vehicleIds)
           : Promise.resolve({ data: [], error: null }),
         supabase
           .from("service_requests")
@@ -74,7 +77,7 @@ export function useCargoAdmin(roles: readonly AppRole[] | null) {
           .limit(40),
         supabase.from("user_roles").select("user_id").eq("role", "driver"),
         supabase
-          .from("vehicles")
+          .from("staff_vehicle_catalogue")
           .select("id, name, registration, is_active")
           .eq("is_active", true)
           .order("name"),

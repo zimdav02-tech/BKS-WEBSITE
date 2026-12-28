@@ -128,12 +128,16 @@ BEGIN
 
   PERFORM set_config('request.jwt.claim.sub', '', true);
   EXECUTE 'SET LOCAL ROLE anon';
-  IF (SELECT count(*) FROM public.apartments WHERE id = apartment_id) <> 1 THEN
+  IF (SELECT count(*) FROM public.apartment_listings WHERE id = apartment_id) <> 1 THEN
     RAISE EXCEPTION 'The public catalogue no longer shows the apartment';
   END IF;
-  IF (SELECT count(*) FROM public.vehicles WHERE id = vehicle_id) <> 1 THEN
+  IF (SELECT count(*) FROM public.vehicle_listings WHERE id = vehicle_id) <> 1 THEN
     RAISE EXCEPTION 'The public catalogue no longer shows the vehicle';
   END IF;
+  PERFORM public._expect_fail(
+    'SELECT count(*) FROM public.apartments',
+    'permission denied'
+  );
   PERFORM public._expect_fail(
     'SELECT notes FROM public.vehicles WHERE id = ''' || vehicle_id || '''',
     'permission denied'
@@ -234,8 +238,8 @@ BEGIN
   RESET ROLE;
   PERFORM set_config('request.jwt.claim.sub', house_id::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
-  IF (SELECT count(*) FROM public.apartment_blackouts) <> 0 THEN
-    RAISE EXCEPTION 'Housekeeping can read apartment blackouts';
+  IF (SELECT count(*) FROM public.apartment_blackouts) <> 1 THEN
+    RAISE EXCEPTION 'Housekeeping cannot read apartment blackouts';
   END IF;
 
   RESET ROLE;
