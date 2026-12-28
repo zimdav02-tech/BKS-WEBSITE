@@ -1,5 +1,22 @@
 \set ON_ERROR_STOP on
 
+DO $$
+BEGIN
+  IF pg_get_function_identity_arguments('public.prepare_customer_account_deletion(uuid)'::regprocedure)
+     <> '_customer_id uuid' THEN
+    RAISE EXCEPTION 'prepare_customer_account_deletion signature does not match _customer_id uuid';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.prepare_customer_account_deletion(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated cannot execute prepare_customer_account_deletion';
+  END IF;
+  IF has_function_privilege('anon', 'public.prepare_customer_account_deletion(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute prepare_customer_account_deletion';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.finalize_customer_account_deletion(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can execute finalize_customer_account_deletion';
+  END IF;
+END $$;
+
 INSERT INTO auth.users (email, raw_user_meta_data) VALUES
   ('delete.customer@example.com', '{"full_name":"Delete Customer"}'),
   ('delete.super@example.com', '{"full_name":"Delete Super"}'),
