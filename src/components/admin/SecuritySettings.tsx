@@ -17,6 +17,7 @@ type Settings = {
   login_window_minutes: number;
   login_cooldown_minutes: number;
   admin_login_limit: number;
+  login_ip_limit: number;
   verification_request_limit: number;
   email_verification_required: boolean;
   admin_mfa_required: boolean;
@@ -91,6 +92,7 @@ export function SecuritySettings() {
               ["login_window_minutes", "Sign-in window (minutes)"],
               ["login_cooldown_minutes", "Sign-in cooldown (minutes)"],
               ["admin_login_limit", "Administrator sign-in attempts"],
+              ["login_ip_limit", "Network sign-in attempts"],
               ["verification_request_limit", "Verification email requests"],
             ] as const
           ).map(([key, label]) => (

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -65,6 +65,7 @@ function AuthPage() {
   const [authTab, setAuthTab] = useState("signin");
   const [captchaToken, setCaptchaToken] = useState("");
   const [siteKey, setSiteKey] = useState<string | null>(null);
+  const signInFlight = useRef(false);
 
   useEffect(() => {
     void getRegistrationProtection().then((protection) => {
@@ -128,12 +129,15 @@ function AuthPage() {
 
   async function handleSignIn(e: React.FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
+    if (signInFlight.current) return;
+    signInFlight.current = true;
     const form = new FormData(e.currentTarget);
     const email = normalizeEmail(String(form.get("email") ?? ""));
     const password = String(form.get("password") ?? "");
     setLoading(true);
     const signedIn = await signInWithProtection({ data: { email, password } });
     if (!signedIn.ok) {
+      signInFlight.current = false;
       setLoading(false);
       if (signedIn.message.toLowerCase().includes("not yet been verified")) {
         setPendingEmail(email);
@@ -152,11 +156,13 @@ function AuthPage() {
       refresh_token: signedIn.refreshToken,
     });
     if (session.error) {
+      signInFlight.current = false;
       setLoading(false);
       toast.error("Could not sign in", { description: "Invalid login credentials" });
       return;
     }
     toast.success("Welcome back");
+    signInFlight.current = false;
     setLoading(false);
     await continueAfterAuth();
   }

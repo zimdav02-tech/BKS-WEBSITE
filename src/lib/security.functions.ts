@@ -173,7 +173,9 @@ export const signInWithProtection = createServerFn({ method: "POST" })
         _ip: ip,
       } as never,
     );
-    if (allowed.error || (allowed.data as { allowed?: boolean } | null)?.allowed === false) {
+    // A missing or failed login check is not a lockout. Only an explicit
+    // cooldown from genuine unsuccessful passwords may block the attempt.
+    if (!allowed.error && (allowed.data as { allowed?: boolean } | null)?.allowed === false) {
       return {
         ok: false as const,
         message: "Too many sign-in attempts. Try again later.",
@@ -189,15 +191,17 @@ export const signInWithProtection = createServerFn({ method: "POST" })
         .includes("email not confirmed");
 
     if (!grant.ok || !grant.payload.access_token || !grant.payload.refresh_token) {
-      await admin.rpc(
-        "note_login_attempt" as never,
-        {
-          _email: email,
-          _ip: ip,
-          _success: false,
-          _staff: staff.data === true,
-        } as never,
-      );
+      if (!allowed.error) {
+        await admin.rpc(
+          "note_login_attempt" as never,
+          {
+            _email: email,
+            _ip: ip,
+            _success: false,
+            _staff: staff.data === true,
+          } as never,
+        );
+      }
       if (confirmedMissing) {
         return {
           ok: false as const,
@@ -208,15 +212,17 @@ export const signInWithProtection = createServerFn({ method: "POST" })
       return { ok: false as const, message: "Invalid login credentials" };
     }
 
-    await admin.rpc(
-      "note_login_attempt" as never,
-      {
-        _email: email,
-        _ip: ip,
-        _success: true,
-        _staff: staff.data === true,
-      } as never,
-    );
+    if (!allowed.error) {
+      await admin.rpc(
+        "note_login_attempt" as never,
+        {
+          _email: email,
+          _ip: ip,
+          _success: true,
+          _staff: staff.data === true,
+        } as never,
+      );
+    }
     return {
       ok: true as const,
       accessToken: grant.payload.access_token,
