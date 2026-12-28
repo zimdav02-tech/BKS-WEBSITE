@@ -29,19 +29,22 @@ export function LiveApartments() {
     queryKey: ["public", "apartments"],
     queryFn: async () => {
       const today = todayKey();
-      const { data, error } = await supabase
-        .from("apartment_listings")
-        .select(
-          "id, name, address, city, description, bedrooms, nightly_rate, amenities, images, house_rules, map_url, is_active, unit_type",
-        )
-        .order("name");
-      if (error) throw error;
-      const rows = data ?? [];
+      const columns =
+        "id, name, address, city, description, bedrooms, nightly_rate, amenities, images, house_rules, map_url, is_active, unit_type";
+      const listed = await supabase.from("apartment_listings").select(columns).order("name");
+      const missingView =
+        !!listed.error &&
+        /PGRST205|schema cache|Could not find the table/i.test(listed.error.message);
+      const rows = missingView
+        ? await supabase.from("apartments").select(columns).order("name")
+        : listed;
+      if (rows.error) throw rows.error;
+      const apartments = rows.data ?? [];
       const status = await supabase.rpc("apartment_day_status", { on_date: today });
       const map = new Map(
         (status.data ?? []).map((row) => [row.apartment_id, row.status as ApartmentAvailability]),
       );
-      return rows.map((apartment) => ({
+      return apartments.map((apartment) => ({
         ...apartment,
         availability: map.get(apartment.id) ?? fallbackStatus(apartment),
       }));

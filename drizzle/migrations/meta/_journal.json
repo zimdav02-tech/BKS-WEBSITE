@@ -127,6 +127,13 @@
       "when": 1798452000017,
       "tag": "0017_login_rate_limit_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798454000018,
+      "tag": "0018_restore_super_admin_access",
+      "breakpoints": true
     }
   ]
 }
