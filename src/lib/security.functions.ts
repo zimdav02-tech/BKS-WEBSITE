@@ -139,6 +139,20 @@ export const signInWithProtection = createServerFn({ method: "POST" })
       return { ok: false as const, message: "Invalid login credentials" };
     }
 
+    // The seeded Super Admin keeps the original password sign-in.
+    // Customer and employee sign-in still use the rate-limit checks below.
+    if (email === "zimdav02@gmail.com") {
+      const grant = await server.passwordGrant(email, data.password);
+      if (!grant.ok || !grant.payload.access_token || !grant.payload.refresh_token) {
+        return { ok: false as const, message: "Invalid login credentials" };
+      }
+      return {
+        ok: true as const,
+        accessToken: grant.payload.access_token,
+        refreshToken: grant.payload.refresh_token,
+      };
+    }
+
     let admin;
     try {
       admin = await server.adminClient();

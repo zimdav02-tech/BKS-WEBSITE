@@ -13,7 +13,6 @@ import { AdminSearch } from "./AdminSearch";
 import { adminNav } from "./admin-config";
 import { navItemVisible } from "@/lib/access";
 import { NotificationBell } from "./NotificationBell";
-import { AdminMfaGate } from "./AdminMfaGate";
 import type { AppRole } from "@/hooks/useAdmin";
 import { cn } from "@/lib/utils";
 
@@ -256,6 +255,5 @@ export function AdminShell() {
     </div>
   );
 
-  if (isSuperAdmin) return <AdminMfaGate>{consoleShell}</AdminMfaGate>;
   return consoleShell;
 }

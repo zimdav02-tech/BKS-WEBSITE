@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { logAudit } from "@/lib/audit";
 import { useRealtimeInvalidate } from "@/hooks/useRealtime";
 import type { Tables } from "@/integrations/supabase/types";
+import { readCatalogue } from "@/lib/catalogue";
 
 export type ServiceRequest = Tables<"service_requests">;
 export type AdminBooking = Tables<"bookings"> & {
@@ -142,12 +143,7 @@ export function useAdminApartments() {
   return useQuery({
     queryKey: ["admin", "apartments"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("staff_apartment_catalogue")
-        .select("*")
-        .order("name");
-      if (error) throw error;
-      return (data ?? []) as Tables<"apartments">[];
+      return readCatalogue<Tables<"apartments">>("staff_apartment_catalogue", "apartments");
     },
   });
 }
@@ -167,12 +163,7 @@ export function useAdminVehicles() {
   return useQuery({
     queryKey: ["admin", "vehicles"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("staff_vehicle_catalogue")
-        .select("*")
-        .order("name");
-      if (error) throw error;
-      return (data ?? []) as Tables<"vehicles">[];
+      return readCatalogue<Tables<"vehicles">>("staff_vehicle_catalogue", "vehicles");
     },
   });
 }
