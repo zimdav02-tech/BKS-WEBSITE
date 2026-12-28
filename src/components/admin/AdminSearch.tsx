@@ -17,11 +17,15 @@ async function loadRows(pattern: string): Promise<{ rows: SearchRows; error: str
       .or(`full_name.ilike.${quoted},email.ilike.${quoted}`)
       .limit(6),
     supabase
-      .from("vehicles")
+      .from("staff_vehicle_catalogue")
       .select("id, name, registration")
       .or(`registration.ilike.${quoted},name.ilike.${quoted}`)
       .limit(6),
-    supabase.from("apartments").select("id, name, city").ilike("name", pattern).limit(6),
+    supabase
+      .from("staff_apartment_catalogue")
+      .select("id, name, city")
+      .ilike("name", pattern)
+      .limit(6),
     supabase
       .from("payments")
       .select("id, reference, amount, currency, booking_id")

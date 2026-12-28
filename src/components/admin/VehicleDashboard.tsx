@@ -46,7 +46,7 @@ import {
   useAdminBookings,
   useAdminRealtime,
   useAdminTransfers,
-  useAdminVehicles,
+  useManagedVehicles,
   type AdminBooking,
 } from "@/hooks/useAdminData";
 import { useRealtimeInvalidate } from "@/hooks/useRealtime";
@@ -342,7 +342,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export function VehicleDashboard() {
   const live = useAdminRealtime();
   useRealtimeInvalidate("admin-vehicle-maintenance", ["vehicle_maintenance"]);
-  const vehicles = useAdminVehicles();
+  const vehicles = useManagedVehicles();
   const bookings = useAdminBookings();
   const transfers = useAdminTransfers();
   const maintenance = useAdminMaintenance();

@@ -29,7 +29,12 @@ export function LiveApartments() {
     queryKey: ["public", "apartments"],
     queryFn: async () => {
       const today = todayKey();
-      const { data, error } = await supabase.from("apartments").select("*").order("name");
+      const { data, error } = await supabase
+        .from("apartment_listings")
+        .select(
+          "id, name, address, city, description, bedrooms, nightly_rate, amenities, images, house_rules, map_url, is_active, unit_type",
+        )
+        .order("name");
       if (error) throw error;
       const rows = data ?? [];
       const status = await supabase.rpc("apartment_day_status", { on_date: today });

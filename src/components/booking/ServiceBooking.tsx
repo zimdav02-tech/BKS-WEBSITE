@@ -140,7 +140,7 @@ function BookingFields({
     enabled: kind === "apartment",
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("apartments")
+        .from("apartment_listings")
         .select("id, name, city, bedrooms, nightly_rate, is_active")
         .eq("is_active", true)
         .order("name");

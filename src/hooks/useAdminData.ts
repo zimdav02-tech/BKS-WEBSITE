@@ -142,9 +142,23 @@ export function useAdminApartments() {
   return useQuery({
     queryKey: ["admin", "apartments"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("apartments").select("*").order("name");
+      const { data, error } = await supabase
+        .from("staff_apartment_catalogue")
+        .select("*")
+        .order("name");
       if (error) throw error;
       return (data ?? []) as Tables<"apartments">[];
+    },
+  });
+}
+
+export function useManagedVehicles() {
+  return useQuery({
+    queryKey: ["admin", "vehicles", "managed"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("vehicles").select("*").order("name");
+      if (error) throw error;
+      return (data ?? []) as Tables<"vehicles">[];
     },
   });
 }
@@ -153,7 +167,10 @@ export function useAdminVehicles() {
   return useQuery({
     queryKey: ["admin", "vehicles"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("vehicles").select("*").order("name");
+      const { data, error } = await supabase
+        .from("staff_vehicle_catalogue")
+        .select("*")
+        .order("name");
       if (error) throw error;
       return (data ?? []) as Tables<"vehicles">[];
     },
