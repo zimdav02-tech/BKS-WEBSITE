@@ -34,7 +34,8 @@ const NAV_ROLES: Record<string, readonly AppRole[]> = {
   "/admin/cms": ["super_admin", "admin"],
   "/admin/notifications": ["super_admin", "admin", "support", "operations", "manager", "finance"],
   "/admin/audit-logs": ["super_admin", "admin", "finance"],
-  "/admin/settings": ["super_admin", "admin"],
+  "/admin/security": ["super_admin", "admin"],
+  "/admin/settings": ["super_admin"],
 };
 
 export function hasAnyRole(

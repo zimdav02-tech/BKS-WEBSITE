@@ -20,6 +20,7 @@ import {
   MapPinned,
   PackageOpen,
   Settings,
+  Shield,
   ShieldCheck,
   Truck,
   Users,
@@ -50,32 +51,128 @@ export const adminNav: AdminNavItem[] = [
   { title: "Payments", to: "/admin/payments", icon: CreditCard, section: "Administration" },
   { title: "Support Centre", to: "/admin/support", icon: Headphones, section: "Administration" },
   { title: "Employees", to: "/admin/employees", icon: ShieldCheck, section: "Administration" },
-  { title: "Reports & Analytics", to: "/admin/reports", icon: BarChart3, section: "Administration" },
+  {
+    title: "Reports & Analytics",
+    to: "/admin/reports",
+    icon: BarChart3,
+    section: "Administration",
+  },
   { title: "Website CMS", to: "/admin/cms", icon: Globe2, section: "Administration" },
   { title: "Notifications", to: "/admin/notifications", icon: Bell, section: "Administration" },
   { title: "Audit Logs", to: "/admin/audit-logs", icon: FileClock, section: "Administration" },
+  { title: "Security Monitoring", to: "/admin/security", icon: Shield, section: "Administration" },
   { title: "Settings", to: "/admin/settings", icon: Settings, section: "Administration" },
 ];
 
-export const moduleDetails: Record<string, { title: string; description: string; icon: LucideIcon }> = {
-  executive: { title: "Executive Dashboard", description: "Strategic performance, revenue and operational health at a glance.", icon: Gauge },
-  bookings: { title: "Booking Management", description: "Review, approve and coordinate every BKS booking from one workspace.", icon: BookOpenCheck },
-  requests: { title: "Requests", description: "Triage enquiries, support tickets and service requests as they arrive.", icon: ClipboardList },
-  apartments: { title: "Apartment Management", description: "Inventory, occupancy, housekeeping, maintenance and reservation readiness.", icon: Building2 },
-  vehicles: { title: "Fleet Management", description: "Vehicle availability, assignments, maintenance and utilization.", icon: Car },
-  transfers: { title: "Airport Transfers", description: "Coordinate flights, drivers, vehicles and pickup milestones.", icon: MapPinned },
-  calendar: { title: "Master Calendar", description: "One schedule for reservations, transfers, shifts, viewings and maintenance.", icon: CalendarDays },
-  "real-estate": { title: "Real Estate", description: "Manage listings, viewings, clients and deal pipelines.", icon: BriefcaseBusiness },
-  construction: { title: "Construction", description: "Track projects, milestones, teams, meetings and delivery risks.", icon: Construction },
-  logistics: { title: "Cargo & Logistics", description: "Coordinate cargo requests, dispatch, delivery and route progress.", icon: PackageOpen },
-  "get-cash": { title: "BKS Get Cash", description: "Review applications, risk checks, approvals and active facilities.", icon: CircleDollarSign },
-  customers: { title: "Customer Management", description: "Unified customer profiles, history, documents, support and account controls.", icon: Users },
-  payments: { title: "Finance Dashboard", description: "Verify payments, manage invoices, receipts, refunds and revenue reporting.", icon: CreditCard },
-  support: { title: "Support Centre", description: "Live conversations, assignments, escalations and service-level performance.", icon: Headphones },
-  employees: { title: "Employee Management", description: "Roles, schedules, availability, assignments and performance.", icon: ShieldCheck },
-  reports: { title: "Reports & Analytics", description: "Interactive operational and financial intelligence across every division.", icon: BarChart3 },
-  cms: { title: "Website CMS", description: "Manage public website content, media, FAQs, news and testimonials.", icon: Globe2 },
-  notifications: { title: "Notification Centre", description: "Search, triage and archive operational and customer alerts.", icon: Bell },
-  "audit-logs": { title: "Audit Logs", description: "Immutable history of administrative and security-sensitive activity.", icon: FileClock },
-  settings: { title: "System Settings", description: "Business configuration, roles, policies, templates and system preferences.", icon: Settings },
+export const moduleDetails: Record<
+  string,
+  { title: string; description: string; icon: LucideIcon }
+> = {
+  executive: {
+    title: "Executive Dashboard",
+    description: "Strategic performance, revenue and operational health at a glance.",
+    icon: Gauge,
+  },
+  bookings: {
+    title: "Booking Management",
+    description: "Review, approve and coordinate every BKS booking from one workspace.",
+    icon: BookOpenCheck,
+  },
+  requests: {
+    title: "Requests",
+    description: "Triage enquiries, support tickets and service requests as they arrive.",
+    icon: ClipboardList,
+  },
+  apartments: {
+    title: "Apartment Management",
+    description: "Inventory, occupancy, housekeeping, maintenance and reservation readiness.",
+    icon: Building2,
+  },
+  vehicles: {
+    title: "Fleet Management",
+    description: "Vehicle availability, assignments, maintenance and utilization.",
+    icon: Car,
+  },
+  transfers: {
+    title: "Airport Transfers",
+    description: "Coordinate flights, drivers, vehicles and pickup milestones.",
+    icon: MapPinned,
+  },
+  calendar: {
+    title: "Master Calendar",
+    description: "One schedule for reservations, transfers, shifts, viewings and maintenance.",
+    icon: CalendarDays,
+  },
+  "real-estate": {
+    title: "Real Estate",
+    description: "Manage listings, viewings, clients and deal pipelines.",
+    icon: BriefcaseBusiness,
+  },
+  construction: {
+    title: "Construction",
+    description: "Track projects, milestones, teams, meetings and delivery risks.",
+    icon: Construction,
+  },
+  logistics: {
+    title: "Cargo & Logistics",
+    description: "Coordinate cargo requests, dispatch, delivery and route progress.",
+    icon: PackageOpen,
+  },
+  "get-cash": {
+    title: "BKS Get Cash",
+    description: "Review applications, risk checks, approvals and active facilities.",
+    icon: CircleDollarSign,
+  },
+  customers: {
+    title: "Customer Management",
+    description: "Unified customer profiles, history, documents, support and account controls.",
+    icon: Users,
+  },
+  payments: {
+    title: "Finance Dashboard",
+    description: "Verify payments, manage invoices, receipts, refunds and revenue reporting.",
+    icon: CreditCard,
+  },
+  support: {
+    title: "Support Centre",
+    description: "Live conversations, assignments, escalations and service-level performance.",
+    icon: Headphones,
+  },
+  employees: {
+    title: "Employee Management",
+    description: "Roles, schedules, availability, assignments and performance.",
+    icon: ShieldCheck,
+  },
+  reports: {
+    title: "Reports & Analytics",
+    description: "Interactive operational and financial intelligence across every division.",
+    icon: BarChart3,
+  },
+  cms: {
+    title: "Website CMS",
+    description: "Manage public website content, media, FAQs, news and testimonials.",
+    icon: Globe2,
+  },
+  notifications: {
+    title: "Notification Centre",
+    description: "Search, triage and archive operational and customer alerts.",
+    icon: Bell,
+  },
+  "audit-logs": {
+    title: "Audit Logs",
+    description: "Immutable history of administrative and security-sensitive activity.",
+    icon: FileClock,
+  },
+  security: {
+    title: "Security Monitoring",
+    description:
+      "Review flagged registrations, sign-in attempts and suspicious authentication activity.",
+    icon: Shield,
+  },
+  settings: {
+    title: "Authentication and Security",
+    description:
+      "CAPTCHA, rate limits, verification, disposable email rules and administrator MFA.",
+    icon: Settings,
+  },
 };

@@ -13,6 +13,7 @@ import { AdminSearch } from "./AdminSearch";
 import { adminNav } from "./admin-config";
 import { navItemVisible } from "@/lib/access";
 import { NotificationBell } from "./NotificationBell";
+import { AdminMfaGate } from "./AdminMfaGate";
 import type { AppRole } from "@/hooks/useAdmin";
 import { cn } from "@/lib/utils";
 
@@ -136,7 +137,7 @@ export function AdminShell() {
     ? "Super Administrator"
     : (roles?.[0] ?? "staff").replaceAll("_", " ");
 
-  return (
+  const consoleShell = (
     <div className="min-h-screen bg-muted/40">
       <aside
         className={cn(
@@ -254,4 +255,7 @@ export function AdminShell() {
       </div>
     </div>
   );
+
+  if (isSuperAdmin) return <AdminMfaGate>{consoleShell}</AdminMfaGate>;
+  return consoleShell;
 }

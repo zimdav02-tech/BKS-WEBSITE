@@ -12,6 +12,13 @@ import {
   normalizeEmail,
   readAuthCallbackError,
 } from "@/lib/customer-auth";
+import { TurnstileField } from "@/components/auth/TurnstileField";
+import {
+  getRegistrationProtection,
+  registerCustomer,
+  requestAuthEmail,
+  signInWithProtection,
+} from "@/lib/security.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,6 +63,14 @@ function AuthPage() {
   const [pendingEmail, setPendingEmail] = useState("");
   const [signInEmail, setSignInEmail] = useState("");
   const [authTab, setAuthTab] = useState("signin");
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [siteKey, setSiteKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getRegistrationProtection().then((protection) => {
+      setSiteKey(protection.captchaRequired ? protection.siteKey : null);
+    });
+  }, []);
 
   useEffect(() => {
     if (redirectTo) sessionStorage.setItem(RETURN_KEY, redirectTo);
@@ -94,18 +109,20 @@ function AuthPage() {
     const address = normalizeEmail(email);
     if (!address) return;
     setLoading(true);
-    const { error } = await supabase.auth.resend({
-      type: "signup",
-      email: address,
-      options: { emailRedirectTo: `${window.location.origin}/auth` },
+    const result = await requestAuthEmail({
+      data: {
+        kind: "verification",
+        email: address,
+        redirectTo: `${window.location.origin}/auth`,
+      },
     });
     setLoading(false);
-    if (error) {
-      toast.error("Verification email could not be sent", { description: error.message });
+    if (!result.ok) {
+      toast.error("Verification email could not be sent", { description: result.message });
       return;
     }
     toast.success("Verification email sent", {
-      description: "Check your inbox to confirm the account.",
+      description: result.message,
     });
   }
 
@@ -115,20 +132,28 @@ function AuthPage() {
     const email = normalizeEmail(String(form.get("email") ?? ""));
     const password = String(form.get("password") ?? "");
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
+    const signedIn = await signInWithProtection({ data: { email, password } });
+    if (!signedIn.ok) {
       setLoading(false);
-      if (isEmailNotConfirmed(error)) {
+      if (signedIn.message.toLowerCase().includes("not yet been verified")) {
         setPendingEmail(email);
         setSignInEmail(email);
         toast.error("Could not sign in", {
-          description:
-            "Your email address has not yet been verified. Please check your inbox and confirm your email before signing in.",
+          description: signedIn.message,
           duration: 10000,
         });
         return;
       }
-      toast.error("Could not sign in", { description: error.message });
+      toast.error("Could not sign in", { description: signedIn.message });
+      return;
+    }
+    const session = await supabase.auth.setSession({
+      access_token: signedIn.accessToken,
+      refresh_token: signedIn.refreshToken,
+    });
+    if (session.error) {
+      setLoading(false);
+      toast.error("Could not sign in", { description: "Invalid login credentials" });
       return;
     }
     toast.success("Welcome back");
@@ -142,22 +167,26 @@ function AuthPage() {
     const email = normalizeEmail(String(form.get("email") ?? ""));
     const password = String(form.get("password") ?? "");
     setLoading(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth`,
-        data: { full_name: String(form.get("name") ?? "").trim() },
-      },
-    });
-    if (error) {
+    if (siteKey && !captchaToken) {
       setLoading(false);
-      toast.error("Could not create account", { description: error.message });
+      toast.error("Could not create account", {
+        description: "Complete the security check and try again.",
+      });
       return;
     }
-    if (data.session) {
-      // Registration must not leave the customer signed in before they verify.
-      await supabase.auth.signOut();
+    const created = await registerCustomer({
+      data: {
+        name: String(form.get("name") ?? ""),
+        email,
+        password,
+        captchaToken,
+        redirectTo: `${window.location.origin}/auth`,
+      },
+    });
+    if (!created.ok) {
+      setLoading(false);
+      toast.error("Could not create account", { description: created.message });
+      return;
     }
 
     // Supabase accepts a second signup for an unconfirmed email and sends another
@@ -203,15 +232,19 @@ function AuthPage() {
   async function handleResetPassword(): Promise<void> {
     if (!resetEmail) return;
     setLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(resetEmail), {
-      redirectTo: `${window.location.origin}/reset-password`,
+    const result = await requestAuthEmail({
+      data: {
+        kind: "recovery",
+        email: normalizeEmail(resetEmail),
+        redirectTo: `${window.location.origin}/reset-password`,
+      },
     });
     setLoading(false);
-    if (error) {
-      toast.error("Reset link could not be sent", { description: error.message });
+    if (!result.ok) {
+      toast.error("Reset link could not be sent", { description: result.message });
       return;
     }
-    toast.success("Password reset link sent", { description: "Check your email to continue." });
+    toast.success("Password reset link sent", { description: result.message });
     setShowReset(false);
   }
 
@@ -382,6 +415,7 @@ function AuthPage() {
                     </Button>
                   </div>
                 </div>
+                {siteKey && <TurnstileField siteKey={siteKey} onToken={setCaptchaToken} />}
                 <Button type="submit" variant="gold" size="lg" disabled={loading}>
                   {loading ? "Creating account…" : "Create account"}
                 </Button>
