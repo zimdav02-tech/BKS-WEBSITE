@@ -12,6 +12,7 @@ import {
 test("return paths stay on the public booking and portal routes", () => {
   assert.equal(safeReturnPath("/services/car-hire?vehicle=1#book"), "/services/car-hire?vehicle=1#book");
   assert.equal(safeReturnPath("/portal/bookings"), "/portal/bookings");
+  assert.equal(safeReturnPath("/finance/accounts"), "/finance/accounts");
   assert.equal(safeReturnPath("/admin/bookings"), null);
   assert.equal(safeReturnPath("https://example.com/services/car-hire"), null);
   assert.equal(safeReturnPath("//services/car-hire"), null);

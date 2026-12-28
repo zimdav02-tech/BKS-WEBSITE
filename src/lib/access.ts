@@ -56,6 +56,14 @@ export function canAccessConsole(
   return hasAnyRole(roles, CONSOLE_ROLES) && !employmentBlocksStaff(status);
 }
 
+export function canAccessFinancePortal(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["finance_admin", "super_admin"]);
+}
+
+export function isFinancePortalOnly(roles: readonly AppRole[] | null | undefined) {
+  return hasAnyRole(roles, ["finance_admin"]) && !hasAnyRole(roles, ["super_admin"]);
+}
+
 export function canVerifyPayments(roles: readonly AppRole[] | null | undefined) {
   return hasAnyRole(roles, ["super_admin", "admin", "finance"]);
 }

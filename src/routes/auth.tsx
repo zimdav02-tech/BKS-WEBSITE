@@ -81,6 +81,10 @@ function AuthPage() {
     const access = await loadMyStaffAccess();
     const next = safeReturnPath(sessionStorage.getItem(RETURN_KEY));
     sessionStorage.removeItem(RETURN_KEY);
+    if (access.isFinanceAdmin && !access.isSuperAdmin) {
+      navigate({ to: "/finance" });
+      return;
+    }
     if (next && !access.isStaff) {
       window.location.assign(next);
       return;

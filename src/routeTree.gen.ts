@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedFinanceRouteImport } from './routes/_authenticated/finance'
 import { Route as AuthenticatedPortalRouteImport } from './routes/_authenticated/portal'
 import { Route as ServicesIndexRouteImport } from './routes/services/index'
 import { Route as ServicesSlugRouteImport } from './routes/services/$slug'
@@ -26,6 +27,14 @@ import { Route as AuthenticatedAdminBookingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminExecutiveRouteImport } from './routes/_authenticated/admin/executive'
 import { Route as AuthenticatedAdminOperationsRouteImport } from './routes/_authenticated/admin/operations'
 import { Route as AuthenticatedAdminVehiclesRouteImport } from './routes/_authenticated/admin/vehicles'
+import { Route as AuthenticatedFinanceIndexRouteImport } from './routes/_authenticated/finance/index'
+import { Route as AuthenticatedFinanceAccountsRouteImport } from './routes/_authenticated/finance/accounts'
+import { Route as AuthenticatedFinanceApprovalsRouteImport } from './routes/_authenticated/finance/approvals'
+import { Route as AuthenticatedFinanceAuditRouteImport } from './routes/_authenticated/finance/audit'
+import { Route as AuthenticatedFinanceNotificationsRouteImport } from './routes/_authenticated/finance/notifications'
+import { Route as AuthenticatedFinanceProfileRouteImport } from './routes/_authenticated/finance/profile'
+import { Route as AuthenticatedFinanceReportsRouteImport } from './routes/_authenticated/finance/reports'
+import { Route as AuthenticatedFinanceTransactionsRouteImport } from './routes/_authenticated/finance/transactions'
 import { Route as AuthenticatedPortalIndexRouteImport } from './routes/_authenticated/portal/index'
 import { Route as AuthenticatedPortalAssignmentsRouteImport } from './routes/_authenticated/portal/assignments'
 import { Route as AuthenticatedPortalBookingsRouteImport } from './routes/_authenticated/portal/bookings'
@@ -66,6 +75,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFinanceRoute = AuthenticatedFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPortalRoute = AuthenticatedPortalRouteImport.update({
@@ -124,6 +138,54 @@ const AuthenticatedAdminVehiclesRoute =
     path: '/vehicles',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedFinanceIndexRoute =
+  AuthenticatedFinanceIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedFinanceRoute,
+  } as any)
+const AuthenticatedFinanceAccountsRoute =
+  AuthenticatedFinanceAccountsRouteImport.update({
+    id: '/accounts',
+    path: '/accounts',
+    getParentRoute: () => AuthenticatedFinanceRoute,
+  } as any)
+const AuthenticatedFinanceApprovalsRoute =
+  AuthenticatedFinanceApprovalsRouteImport.update({
+    id: '/approvals',
+    path: '/approvals',
+    getParentRoute: () => AuthenticatedFinanceRoute,
+  } as any)
+const AuthenticatedFinanceAuditRoute =
+  AuthenticatedFinanceAuditRouteImport.update({
+    id: '/audit',
+    path: '/audit',
+    getParentRoute: () => AuthenticatedFinanceRoute,
+  } as any)
+const AuthenticatedFinanceNotificationsRoute =
+  AuthenticatedFinanceNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedFinanceRoute,
+  } as any)
+const AuthenticatedFinanceProfileRoute =
+  AuthenticatedFinanceProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AuthenticatedFinanceRoute,
+  } as any)
+const AuthenticatedFinanceReportsRoute =
+  AuthenticatedFinanceReportsRouteImport.update({
+    id: '/reports',
+    path: '/reports',
+    getParentRoute: () => AuthenticatedFinanceRoute,
+  } as any)
+const AuthenticatedFinanceTransactionsRoute =
+  AuthenticatedFinanceTransactionsRouteImport.update({
+    id: '/transactions',
+    path: '/transactions',
+    getParentRoute: () => AuthenticatedFinanceRoute,
+  } as any)
 const AuthenticatedPortalIndexRoute =
   AuthenticatedPortalIndexRouteImport.update({
     id: '/',
@@ -174,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/finance': typeof AuthenticatedFinanceRouteWithChildren
   '/portal': typeof AuthenticatedPortalRouteWithChildren
   '/services/$slug': typeof ServicesSlugRoute
   '/services/': typeof ServicesIndexRoute
@@ -183,6 +246,13 @@ export interface FileRoutesByFullPath {
   '/admin/executive': typeof AuthenticatedAdminExecutiveRoute
   '/admin/operations': typeof AuthenticatedAdminOperationsRoute
   '/admin/vehicles': typeof AuthenticatedAdminVehiclesRoute
+  '/finance/accounts': typeof AuthenticatedFinanceAccountsRoute
+  '/finance/approvals': typeof AuthenticatedFinanceApprovalsRoute
+  '/finance/audit': typeof AuthenticatedFinanceAuditRoute
+  '/finance/notifications': typeof AuthenticatedFinanceNotificationsRoute
+  '/finance/profile': typeof AuthenticatedFinanceProfileRoute
+  '/finance/reports': typeof AuthenticatedFinanceReportsRoute
+  '/finance/transactions': typeof AuthenticatedFinanceTransactionsRoute
   '/portal/assignments': typeof AuthenticatedPortalAssignmentsRoute
   '/portal/bookings': typeof AuthenticatedPortalBookingsRoute
   '/portal/employment': typeof AuthenticatedPortalEmploymentRoute
@@ -190,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/portal/support': typeof AuthenticatedPortalSupportRoute
   '/portal/transfers': typeof AuthenticatedPortalTransfersRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/finance/': typeof AuthenticatedFinanceIndexRoute
   '/portal/': typeof AuthenticatedPortalIndexRoute
 }
 export interface FileRoutesByTo {
@@ -206,6 +277,13 @@ export interface FileRoutesByTo {
   '/admin/executive': typeof AuthenticatedAdminExecutiveRoute
   '/admin/operations': typeof AuthenticatedAdminOperationsRoute
   '/admin/vehicles': typeof AuthenticatedAdminVehiclesRoute
+  '/finance/accounts': typeof AuthenticatedFinanceAccountsRoute
+  '/finance/approvals': typeof AuthenticatedFinanceApprovalsRoute
+  '/finance/audit': typeof AuthenticatedFinanceAuditRoute
+  '/finance/notifications': typeof AuthenticatedFinanceNotificationsRoute
+  '/finance/profile': typeof AuthenticatedFinanceProfileRoute
+  '/finance/reports': typeof AuthenticatedFinanceReportsRoute
+  '/finance/transactions': typeof AuthenticatedFinanceTransactionsRoute
   '/portal/assignments': typeof AuthenticatedPortalAssignmentsRoute
   '/portal/bookings': typeof AuthenticatedPortalBookingsRoute
   '/portal/employment': typeof AuthenticatedPortalEmploymentRoute
@@ -213,6 +291,7 @@ export interface FileRoutesByTo {
   '/portal/support': typeof AuthenticatedPortalSupportRoute
   '/portal/transfers': typeof AuthenticatedPortalTransfersRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/finance': typeof AuthenticatedFinanceIndexRoute
   '/portal': typeof AuthenticatedPortalIndexRoute
 }
 export interface FileRoutesById {
@@ -224,6 +303,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/finance': typeof AuthenticatedFinanceRouteWithChildren
   '/_authenticated/portal': typeof AuthenticatedPortalRouteWithChildren
   '/services/$slug': typeof ServicesSlugRoute
   '/services/': typeof ServicesIndexRoute
@@ -233,6 +313,13 @@ export interface FileRoutesById {
   '/_authenticated/admin/executive': typeof AuthenticatedAdminExecutiveRoute
   '/_authenticated/admin/operations': typeof AuthenticatedAdminOperationsRoute
   '/_authenticated/admin/vehicles': typeof AuthenticatedAdminVehiclesRoute
+  '/_authenticated/finance/accounts': typeof AuthenticatedFinanceAccountsRoute
+  '/_authenticated/finance/approvals': typeof AuthenticatedFinanceApprovalsRoute
+  '/_authenticated/finance/audit': typeof AuthenticatedFinanceAuditRoute
+  '/_authenticated/finance/notifications': typeof AuthenticatedFinanceNotificationsRoute
+  '/_authenticated/finance/profile': typeof AuthenticatedFinanceProfileRoute
+  '/_authenticated/finance/reports': typeof AuthenticatedFinanceReportsRoute
+  '/_authenticated/finance/transactions': typeof AuthenticatedFinanceTransactionsRoute
   '/_authenticated/portal/assignments': typeof AuthenticatedPortalAssignmentsRoute
   '/_authenticated/portal/bookings': typeof AuthenticatedPortalBookingsRoute
   '/_authenticated/portal/employment': typeof AuthenticatedPortalEmploymentRoute
@@ -240,6 +327,7 @@ export interface FileRoutesById {
   '/_authenticated/portal/support': typeof AuthenticatedPortalSupportRoute
   '/_authenticated/portal/transfers': typeof AuthenticatedPortalTransfersRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/finance/': typeof AuthenticatedFinanceIndexRoute
   '/_authenticated/portal/': typeof AuthenticatedPortalIndexRoute
 }
 export interface FileRouteTypes {
@@ -251,6 +339,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/reset-password'
     | '/admin'
+    | '/finance'
     | '/portal'
     | '/services/$slug'
     | '/services/'
@@ -260,6 +349,13 @@ export interface FileRouteTypes {
     | '/admin/executive'
     | '/admin/operations'
     | '/admin/vehicles'
+    | '/finance/accounts'
+    | '/finance/approvals'
+    | '/finance/audit'
+    | '/finance/notifications'
+    | '/finance/profile'
+    | '/finance/reports'
+    | '/finance/transactions'
     | '/portal/assignments'
     | '/portal/bookings'
     | '/portal/employment'
@@ -267,6 +363,7 @@ export interface FileRouteTypes {
     | '/portal/support'
     | '/portal/transfers'
     | '/admin/'
+    | '/finance/'
     | '/portal/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -283,6 +380,13 @@ export interface FileRouteTypes {
     | '/admin/executive'
     | '/admin/operations'
     | '/admin/vehicles'
+    | '/finance/accounts'
+    | '/finance/approvals'
+    | '/finance/audit'
+    | '/finance/notifications'
+    | '/finance/profile'
+    | '/finance/reports'
+    | '/finance/transactions'
     | '/portal/assignments'
     | '/portal/bookings'
     | '/portal/employment'
@@ -290,6 +394,7 @@ export interface FileRouteTypes {
     | '/portal/support'
     | '/portal/transfers'
     | '/admin'
+    | '/finance'
     | '/portal'
   id:
     | '__root__'
@@ -300,6 +405,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/reset-password'
     | '/_authenticated/admin'
+    | '/_authenticated/finance'
     | '/_authenticated/portal'
     | '/services/$slug'
     | '/services/'
@@ -309,6 +415,13 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/executive'
     | '/_authenticated/admin/operations'
     | '/_authenticated/admin/vehicles'
+    | '/_authenticated/finance/accounts'
+    | '/_authenticated/finance/approvals'
+    | '/_authenticated/finance/audit'
+    | '/_authenticated/finance/notifications'
+    | '/_authenticated/finance/profile'
+    | '/_authenticated/finance/reports'
+    | '/_authenticated/finance/transactions'
     | '/_authenticated/portal/assignments'
     | '/_authenticated/portal/bookings'
     | '/_authenticated/portal/employment'
@@ -316,6 +429,7 @@ export interface FileRouteTypes {
     | '/_authenticated/portal/support'
     | '/_authenticated/portal/transfers'
     | '/_authenticated/admin/'
+    | '/_authenticated/finance/'
     | '/_authenticated/portal/'
   fileRoutesById: FileRoutesById
 }
@@ -379,6 +493,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/finance': {
+      id: '/_authenticated/finance'
+      path: '/finance'
+      fullPath: '/finance'
+      preLoaderRoute: typeof AuthenticatedFinanceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/portal': {
@@ -450,6 +571,62 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/vehicles'
       preLoaderRoute: typeof AuthenticatedAdminVehiclesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/finance/': {
+      id: '/_authenticated/finance/'
+      path: '/'
+      fullPath: '/finance/'
+      preLoaderRoute: typeof AuthenticatedFinanceIndexRouteImport
+      parentRoute: typeof AuthenticatedFinanceRoute
+    }
+    '/_authenticated/finance/accounts': {
+      id: '/_authenticated/finance/accounts'
+      path: '/accounts'
+      fullPath: '/finance/accounts'
+      preLoaderRoute: typeof AuthenticatedFinanceAccountsRouteImport
+      parentRoute: typeof AuthenticatedFinanceRoute
+    }
+    '/_authenticated/finance/approvals': {
+      id: '/_authenticated/finance/approvals'
+      path: '/approvals'
+      fullPath: '/finance/approvals'
+      preLoaderRoute: typeof AuthenticatedFinanceApprovalsRouteImport
+      parentRoute: typeof AuthenticatedFinanceRoute
+    }
+    '/_authenticated/finance/audit': {
+      id: '/_authenticated/finance/audit'
+      path: '/audit'
+      fullPath: '/finance/audit'
+      preLoaderRoute: typeof AuthenticatedFinanceAuditRouteImport
+      parentRoute: typeof AuthenticatedFinanceRoute
+    }
+    '/_authenticated/finance/notifications': {
+      id: '/_authenticated/finance/notifications'
+      path: '/notifications'
+      fullPath: '/finance/notifications'
+      preLoaderRoute: typeof AuthenticatedFinanceNotificationsRouteImport
+      parentRoute: typeof AuthenticatedFinanceRoute
+    }
+    '/_authenticated/finance/profile': {
+      id: '/_authenticated/finance/profile'
+      path: '/profile'
+      fullPath: '/finance/profile'
+      preLoaderRoute: typeof AuthenticatedFinanceProfileRouteImport
+      parentRoute: typeof AuthenticatedFinanceRoute
+    }
+    '/_authenticated/finance/reports': {
+      id: '/_authenticated/finance/reports'
+      path: '/reports'
+      fullPath: '/finance/reports'
+      preLoaderRoute: typeof AuthenticatedFinanceReportsRouteImport
+      parentRoute: typeof AuthenticatedFinanceRoute
+    }
+    '/_authenticated/finance/transactions': {
+      id: '/_authenticated/finance/transactions'
+      path: '/transactions'
+      fullPath: '/finance/transactions'
+      preLoaderRoute: typeof AuthenticatedFinanceTransactionsRouteImport
+      parentRoute: typeof AuthenticatedFinanceRoute
     }
     '/_authenticated/portal/': {
       id: '/_authenticated/portal/'
@@ -526,6 +703,32 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
 const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
+interface AuthenticatedFinanceRouteChildren {
+  AuthenticatedFinanceAccountsRoute: typeof AuthenticatedFinanceAccountsRoute
+  AuthenticatedFinanceApprovalsRoute: typeof AuthenticatedFinanceApprovalsRoute
+  AuthenticatedFinanceAuditRoute: typeof AuthenticatedFinanceAuditRoute
+  AuthenticatedFinanceNotificationsRoute: typeof AuthenticatedFinanceNotificationsRoute
+  AuthenticatedFinanceProfileRoute: typeof AuthenticatedFinanceProfileRoute
+  AuthenticatedFinanceReportsRoute: typeof AuthenticatedFinanceReportsRoute
+  AuthenticatedFinanceTransactionsRoute: typeof AuthenticatedFinanceTransactionsRoute
+  AuthenticatedFinanceIndexRoute: typeof AuthenticatedFinanceIndexRoute
+}
+
+const AuthenticatedFinanceRouteChildren: AuthenticatedFinanceRouteChildren = {
+  AuthenticatedFinanceAccountsRoute: AuthenticatedFinanceAccountsRoute,
+  AuthenticatedFinanceApprovalsRoute: AuthenticatedFinanceApprovalsRoute,
+  AuthenticatedFinanceAuditRoute: AuthenticatedFinanceAuditRoute,
+  AuthenticatedFinanceNotificationsRoute:
+    AuthenticatedFinanceNotificationsRoute,
+  AuthenticatedFinanceProfileRoute: AuthenticatedFinanceProfileRoute,
+  AuthenticatedFinanceReportsRoute: AuthenticatedFinanceReportsRoute,
+  AuthenticatedFinanceTransactionsRoute: AuthenticatedFinanceTransactionsRoute,
+  AuthenticatedFinanceIndexRoute: AuthenticatedFinanceIndexRoute,
+}
+
+const AuthenticatedFinanceRouteWithChildren =
+  AuthenticatedFinanceRoute._addFileChildren(AuthenticatedFinanceRouteChildren)
+
 interface AuthenticatedPortalRouteChildren {
   AuthenticatedPortalAssignmentsRoute: typeof AuthenticatedPortalAssignmentsRoute
   AuthenticatedPortalBookingsRoute: typeof AuthenticatedPortalBookingsRoute
@@ -551,11 +754,13 @@ const AuthenticatedPortalRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedFinanceRoute: typeof AuthenticatedFinanceRouteWithChildren
   AuthenticatedPortalRoute: typeof AuthenticatedPortalRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedFinanceRoute: AuthenticatedFinanceRouteWithChildren,
   AuthenticatedPortalRoute: AuthenticatedPortalRouteWithChildren,
 }
 
