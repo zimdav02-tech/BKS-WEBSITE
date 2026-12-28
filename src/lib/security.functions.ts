@@ -301,67 +301,28 @@ export const requestAuthEmail = createServerFn({ method: "POST" })
 
 export const deleteCustomerAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: { customerId: string; password: string; confirmEmail: string }) => input)
+  .validator((input: { customerId: string }) => input)
   .handler(async ({ data, context }) => {
     const server = await import("@/lib/security.server");
-    const email = sanitizeEmail(data.confirmEmail);
-    const { data: profile } = await context.supabase
-      .from("profiles")
-      .select("email")
-      .eq("id", context.userId)
-      .maybeSingle();
-    const actorEmail = sanitizeEmail(profile?.email ?? "");
-    if (!actorEmail || !data.password) {
-      return { ok: false, message: "Confirm your password before deleting an account." };
-    }
-
-    const assurance = (context.claims as { aal?: string }).aal;
-    if (data.password) {
-      const grant = await server.passwordGrant(actorEmail, data.password);
-      if (!grant.ok) {
-        await context.supabase.rpc(
-          "note_customer_deletion_failure" as never,
-          {
-            _customer_id: data.customerId,
-            _reason: "fresh authentication failed",
-          } as never,
-        );
-        return { ok: false, message: "Fresh authentication failed. The account was not deleted." };
-      }
-    } else if (assurance !== "aal2") {
+    const { data: roles } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+    const isSuperAdmin = (roles ?? []).some((row) => row.role === "super_admin");
+    if (!isSuperAdmin) {
       return {
         ok: false,
-        message: "Confirm your password or multi-factor code before deleting an account.",
-      };
-    }
-
-    const settings = await context.supabase.rpc("get_security_settings" as never);
-    if (settings.error) {
-      return { ok: false, message: settings.error.message };
-    }
-    const mfaRequired = (settings.data as { admin_mfa_required?: boolean } | null)
-      ?.admin_mfa_required;
-    if (mfaRequired && assurance !== "aal2") {
-      await context.supabase.rpc(
-        "note_customer_deletion_failure" as never,
-        {
-          _customer_id: data.customerId,
-          _reason: "mfa confirmation missing",
-        } as never,
-      );
-      return {
-        ok: false,
-        message: "Confirm multi-factor authentication before deleting an account.",
+        message: "Only the Super Administrator can permanently delete a customer.",
       };
     }
 
     const existing = await context.supabase
       .from("profiles")
-      .select("email")
+      .select("email, full_name")
       .eq("id", data.customerId)
       .maybeSingle();
-    if (!existing.data?.email || sanitizeEmail(existing.data.email) !== email) {
-      return { ok: false, message: "The confirmation email did not match this customer." };
+    if (!existing.data?.email) {
+      return { ok: false, message: "That customer account was not found." };
     }
 
     const prepared = await context.supabase.rpc(

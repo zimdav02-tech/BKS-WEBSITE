@@ -276,17 +276,21 @@ export function CustomersDashboard() {
               toast.error("The account status was not changed", { description: message(error) });
             }
           }}
-          onDeleteAccount={async (password, confirmEmail) => {
-            const result = await deleteCustomerAccount({
-              data: { customerId: selected.id, password, confirmEmail },
-            });
-            if (!result.ok) {
-              toast.error("The account was not deleted", { description: result.message });
-              return;
+          onDeleteAccount={async () => {
+            try {
+              const result = await deleteCustomerAccount({
+                data: { customerId: selected.id },
+              });
+              if (!result.ok) {
+                toast.error("The account was not deleted", { description: result.message });
+                return;
+              }
+              toast.success("Customer account deleted", { description: result.message });
+              setSelectedId(null);
+              await queryClient.invalidateQueries({ queryKey: ["admin", "customers"] });
+            } catch (error) {
+              toast.error("The account was not deleted", { description: message(error) });
             }
-            toast.success(result.message);
-            setSelectedId(null);
-            await queryClient.invalidateQueries({ queryKey: ["admin", "customers"] });
           }}
           onCloseAccount={async (reason) => {
             try {
@@ -323,7 +327,7 @@ function CustomerProfile({
   onSave: (name: string, phone: string) => Promise<void>;
   onStatus: (status: "active" | "suspended", reason: string) => Promise<void>;
   onCloseAccount: (reason: string) => Promise<void>;
-  onDeleteAccount: (password: string, confirmEmail: string) => Promise<void>;
+  onDeleteAccount: () => Promise<void>;
 }) {
   const detail = useCustomerDetail(customer.id, roles);
   const [section, setSection] = useState<
@@ -334,9 +338,7 @@ function CustomerProfile({
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState<"suspend" | "reactivate" | "close" | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deletePassword, setDeletePassword] = useState("");
-  const [deleteEmail, setDeleteEmail] = useState("");
-  const [deleteAck, setDeleteAck] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const closed = customer.status === "anonymised";
 
   useEffect(() => {
@@ -594,58 +596,35 @@ function CustomerProfile({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+      <AlertDialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          if (!deleting) setDeleteOpen(open);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this customer account?</AlertDialogTitle>
             <AlertDialogDescription>
-              {customer.full_name || "Unnamed customer"} · {customer.email}. This removes the
-              sign-in record. Bookings, payments and cargo stay, with personal contact details
-              removed.
+              {customer.full_name || "Unnamed customer"} · {customer.email}. Confirm once to
+              permanently delete this customer sign-in and profile. Bookings, payments and cargo
+              stay, with personal contact details removed.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="grid gap-3">
-            <label className="grid gap-1 text-sm">
-              Type the customer email to confirm
-              <Input value={deleteEmail} onChange={(event) => setDeleteEmail(event.target.value)} />
-            </label>
-            <label className="grid gap-1 text-sm">
-              Your password
-              <Input
-                type="password"
-                value={deletePassword}
-                onChange={(event) => setDeletePassword(event.target.value)}
-                autoComplete="current-password"
-              />
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={deleteAck}
-                onChange={(event) => setDeleteAck(event.target.checked)}
-              />
-              I understand this permanently deletes the customer sign-in.
-            </label>
-          </div>
           <AlertDialogFooter>
-            <AlertDialogCancel>Back</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleting}>Back</AlertDialogCancel>
             <AlertDialogAction
-              disabled={
-                !deleteAck ||
-                deleteEmail.trim().toLowerCase() !== (customer.email ?? "").toLowerCase() ||
-                !deletePassword
-              }
-              onClick={() => {
-                const password = deletePassword;
-                const email = deleteEmail;
-                setDeleteOpen(false);
-                setDeletePassword("");
-                setDeleteEmail("");
-                setDeleteAck(false);
-                void onDeleteAccount(password, email);
+              disabled={deleting}
+              onClick={(event) => {
+                event.preventDefault();
+                setDeleting(true);
+                void onDeleteAccount().finally(() => {
+                  setDeleting(false);
+                  setDeleteOpen(false);
+                });
               }}
             >
-              Delete Account
+              {deleting ? "Deleting…" : "Delete Account"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

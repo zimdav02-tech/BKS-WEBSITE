@@ -134,6 +134,13 @@
       "when": 1798454000018,
       "tag": "0018_restore_super_admin_access",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798455000019,
+      "tag": "0019_customer_deletion_session",
+      "breakpoints": true
     }
   ]
 }
