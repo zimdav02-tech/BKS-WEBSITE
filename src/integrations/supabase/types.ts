@@ -2483,6 +2483,10 @@ export type Database = {
       deactivate_announcement: { Args: { _id: string }; Returns: undefined }
       email_domain: { Args: { address: string }; Returns: string }
       employment_blocks_staff: { Args: { _user_id: string }; Returns: boolean }
+      ensure_designated_finance_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       ensure_designated_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean

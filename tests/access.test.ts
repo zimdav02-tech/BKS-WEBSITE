@@ -7,6 +7,7 @@ import {
   employmentBlocksStaff,
   navItemVisible,
 } from "../src/lib/access.ts";
+import { portalNav } from "../src/components/portal/nav.ts";
 
 test("pending and suspended staff cannot open the console", () => {
   assert.equal(canAccessConsole(["finance", "customer"], "pending"), false);
@@ -38,4 +39,11 @@ test("navigation follows the department instead of one staff list", () => {
   assert.equal(navItemVisible("/admin/settings", ["manager"]), false);
   assert.equal(navItemVisible("/admin/settings", ["super_admin"]), true);
   assert.equal(employmentBlocksStaff("rejected"), true);
+});
+
+test("customer portal navigation no longer offers employment applications", () => {
+  assert.equal(
+    portalNav.some((item) => item.to === "/portal/employment" || item.title === "Employment"),
+    false,
+  );
 });

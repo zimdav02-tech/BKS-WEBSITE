@@ -19,9 +19,13 @@ END $$;
 
 INSERT INTO auth.users (email, raw_user_meta_data) VALUES
   ('delete.customer@example.com', '{"full_name":"Delete Customer"}'),
+  ('delete.legacy@example.com', '{"full_name":"Legacy Customer"}'),
   ('delete.super@example.com', '{"full_name":"Delete Super"}'),
   ('delete.manager@example.com', '{"full_name":"Delete Manager"}'),
   ('delete.admin@example.com', '{"full_name":"Delete Admin"}');
+
+DELETE FROM public.user_roles
+WHERE user_id = (SELECT id FROM auth.users WHERE email = 'delete.legacy@example.com');
 
 CREATE TEMP TABLE people AS
 SELECT email, id FROM auth.users WHERE email LIKE 'delete.%@example.com';
@@ -55,6 +59,7 @@ WHERE people.email = 'delete.customer@example.com';
 DO $$
 DECLARE
   customer uuid;
+  legacy uuid;
   super_admin uuid;
   manager uuid;
   admin_id uuid;
@@ -62,6 +67,7 @@ DECLARE
   payment_count integer;
 BEGIN
   SELECT id INTO customer FROM people WHERE email = 'delete.customer@example.com';
+  SELECT id INTO legacy FROM people WHERE email = 'delete.legacy@example.com';
   SELECT id INTO super_admin FROM people WHERE email = 'delete.super@example.com';
   SELECT id INTO manager FROM people WHERE email = 'delete.manager@example.com';
   SELECT id INTO admin_id FROM people WHERE email = 'delete.admin@example.com';
@@ -91,6 +97,12 @@ BEGIN
   END;
 
   PERFORM set_config('request.jwt.claim.sub', super_admin::text, true);
+  PERFORM public.prepare_customer_account_deletion(legacy);
+  PERFORM public.finalize_customer_account_deletion(legacy);
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE id = legacy) THEN
+    RAISE EXCEPTION 'Legacy account without a customer role was not deleted';
+  END IF;
+
   PERFORM public.prepare_customer_account_deletion(customer);
 
   SELECT count(*) INTO booking_count

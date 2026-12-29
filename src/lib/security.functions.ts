@@ -281,6 +281,7 @@ export const deleteCustomerAccount = createServerFn({ method: "POST" })
     if (!existing.data?.email) {
       return { ok: false, message: "That customer account was not found." };
     }
+    const originalEmail = existing.data.email;
 
     const prepared = await context.supabase.rpc(
       "prepare_customer_account_deletion" as never,
@@ -309,33 +310,36 @@ export const deleteCustomerAccount = createServerFn({ method: "POST" })
       };
     }
 
-    const banned = await admin.auth.admin.updateUserById(data.customerId, {
-      ban_duration: "876000h",
-    });
-    if (banned.error) {
+    let authUserId: string | null = null;
+    try {
+      authUserId = await server.findAuthUserId(data.customerId, originalEmail);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "auth lookup failed";
       await context.supabase.rpc(
         "note_customer_deletion_failure" as never,
         {
           _customer_id: data.customerId,
-          _reason: banned.error.message,
+          _reason: reason,
         } as never,
       );
-      return { ok: false, message: "The sign-in record could not be disabled." };
+      return { ok: false, message: "The sign-in record could not be found for deletion." };
     }
 
-    const removed = await admin.auth.admin.deleteUser(data.customerId);
-    if (removed.error) {
-      await context.supabase.rpc(
-        "note_customer_deletion_failure" as never,
-        {
-          _customer_id: data.customerId,
-          _reason: removed.error.message,
-        } as never,
-      );
-      return {
-        ok: false,
-        message: "The account was disabled, but the sign-in record could not be deleted.",
-      };
+    if (authUserId) {
+      const removed = await server.deleteAuthUser(authUserId);
+      if (!removed.ok) {
+        await context.supabase.rpc(
+          "note_customer_deletion_failure" as never,
+          {
+            _customer_id: data.customerId,
+            _reason: removed.message,
+          } as never,
+        );
+        return {
+          ok: false,
+          message: `The sign-in record could not be deleted. ${removed.message}`,
+        };
+      }
     }
 
     const finalized = await admin.rpc(
