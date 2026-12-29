@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  captchaVerificationRequired,
   emailLooksValid,
   passwordLooksValid,
   sanitizeEmail,
@@ -25,8 +26,8 @@ export const getRegistrationProtection = createServerFn({ method: "GET" }).handl
     enabled = true;
   }
   return {
-    captchaRequired: enabled && captchaConfigured(),
-    siteKey: enabled && captchaConfigured() ? turnstileSiteKey() : null,
+    captchaRequired: captchaVerificationRequired(enabled, captchaConfigured()),
+    siteKey: captchaVerificationRequired(enabled, captchaConfigured()) ? turnstileSiteKey() : null,
     captchaConfigured: captchaConfigured(),
   };
 });
@@ -69,13 +70,10 @@ export const registerCustomer = createServerFn({ method: "POST" })
       .maybeSingle();
     const captchaEnabled =
       (settings.data as { captcha_enabled?: boolean } | null)?.captcha_enabled !== false;
-    if (captchaEnabled) {
-      if (!server.captchaConfigured()) {
-        return {
-          ok: false,
-          message: "CAPTCHA protection is enabled but not configured on the server.",
-        };
-      }
+    // The security setting defaults to on, and a missing settings row is treated
+    // the same way. Without Turnstile keys the check cannot run, so registration
+    // continues through the remaining server-side account checks.
+    if (captchaVerificationRequired(captchaEnabled, server.captchaConfigured())) {
       const passed = await server.verifyTurnstile(data.captchaToken, ip);
       if (!passed) return { ok: false, message: "Complete the security check and try again." };
     }
