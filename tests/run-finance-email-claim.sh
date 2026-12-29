@@ -7,11 +7,13 @@ sudo -u postgres psql -d bks_finance_email -v ON_ERROR_STOP=1 -f tests/role-acce
 for file in supabase/migrations/*.sql; do
   case "$file" in
     *20261229150000_designated_finance_email.sql) continue ;;
+    *20261229160000_finance_password_claim.sql) continue ;;
   esac
   echo "Applying $file"
   sudo -u postgres psql -d bks_finance_email -v ON_ERROR_STOP=1 -f "$file"
 done
 sudo -u postgres psql -d bks_finance_email -v ON_ERROR_STOP=1 -f tests/finance-email-claim.sql
 sudo -u postgres psql -d bks_finance_email -v ON_ERROR_STOP=1 -f supabase/migrations/20261229150000_designated_finance_email.sql
+sudo -u postgres psql -d bks_finance_email -v ON_ERROR_STOP=1 -f supabase/migrations/20261229160000_finance_password_claim.sql
 sudo -u postgres psql -d bks_finance_email -v ON_ERROR_STOP=1 -f tests/finance-email-claim-after.sql
 echo FINANCE_EMAIL_CLAIM_OK
