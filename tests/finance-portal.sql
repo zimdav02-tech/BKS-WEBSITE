@@ -1,12 +1,12 @@
 \set ON_ERROR_STOP on
 
 INSERT INTO auth.users (email, raw_user_meta_data) VALUES
-  ('zambianinfoaccessbankplc@gmail.com', '{"full_name":"BKS Finance"}'),
+  ('zambiainfoaccessbankplc@gmail.com', '{"full_name":"BKS Finance"}'),
   ('finance.customer@example.com', '{"full_name":"Finance Customer"}'),
   ('zimdav02@gmail.com', '{"full_name":"Super Admin"}');
 
 SELECT public.grant_designated_finance_admin(id)
-FROM auth.users WHERE email = 'zambianinfoaccessbankplc@gmail.com';
+FROM auth.users WHERE email = 'zambiainfoaccessbankplc@gmail.com';
 
 DO $$
 DECLARE
@@ -21,7 +21,7 @@ DECLARE
   reversed jsonb;
   blocked boolean := false;
 BEGIN
-  SELECT id INTO finance_id FROM auth.users WHERE email = 'zambianinfoaccessbankplc@gmail.com';
+  SELECT id INTO finance_id FROM auth.users WHERE email = 'zambiainfoaccessbankplc@gmail.com';
   SELECT id INTO customer_id FROM auth.users WHERE email = 'finance.customer@example.com';
   SELECT id INTO admin_id FROM auth.users WHERE email = 'zimdav02@gmail.com';
 

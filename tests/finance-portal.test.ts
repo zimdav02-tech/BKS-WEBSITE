@@ -5,9 +5,10 @@ import {
   canAccessFinancePortal,
   isFinancePortalOnly,
 } from "../src/lib/access.ts";
-import { maskAccountNumber, parseStatementCsv } from "../src/lib/finance.ts";
+import { FINANCE_EMAIL, maskAccountNumber, parseStatementCsv } from "../src/lib/finance.ts";
 
 test("finance portal accounts land on /finance and stay out of the admin console", () => {
+  assert.equal(FINANCE_EMAIL, "zambiainfoaccessbankplc@gmail.com");
   assert.equal(canAccessFinancePortal(["finance_admin"]), true);
   assert.equal(canAccessFinancePortal(["finance"]), false);
   assert.equal(canAccessConsole(["finance_admin"], "approved"), false);

@@ -6,6 +6,7 @@ import {
   sanitizeEmail,
   sanitizeName,
 } from "@/lib/security-input";
+import { FINANCE_EMAIL } from "@/lib/finance";
 
 type AuthMessage = { ok: boolean; message: string };
 
@@ -20,7 +21,7 @@ export const registerCustomer = createServerFn({ method: "POST" })
     const ip = server.requestIp();
     if (!name) return { ok: false, message: "Enter your full name." };
     if (!emailLooksValid(email)) return { ok: false, message: "Enter a valid email address." };
-    if (email === "zambianinfoaccessbankplc@gmail.com") {
+    if (email === FINANCE_EMAIL) {
       return { ok: false, message: "This account cannot be registered from the public form." };
     }
     if (!passwordLooksValid(data.password)) {
@@ -98,7 +99,7 @@ export const signInWithProtection = createServerFn({ method: "POST" })
 
     // The seeded Super Admin keeps the original password sign-in.
     // Customer and employee sign-in still use the rate-limit checks below.
-    if (email === "zimdav02@gmail.com" || email === "zambianinfoaccessbankplc@gmail.com") {
+    if (email === "zimdav02@gmail.com" || email === FINANCE_EMAIL) {
       const grant = await server.passwordGrant(email, data.password);
       if (!grant.ok || !grant.payload.access_token || !grant.payload.refresh_token) {
         return { ok: false as const, message: "Invalid login credentials" };
