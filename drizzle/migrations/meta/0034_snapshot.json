@@ -1,0 +1,18 @@
+{
+  "id": "c8d2f3b5-7e01-4a29-8d44-0034financeemail",
+  "prevId": "b7c1e2a4-6d90-4f18-9c33-0033accountdel",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {},
+  "enums": {},
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

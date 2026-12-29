@@ -1,4 +1,4 @@
-export const FINANCE_EMAIL = "zambianinfoaccessbankplc@gmail.com";
+export const FINANCE_EMAIL = "zambiainfoaccessbankplc@gmail.com";
 
 export const FINANCE_STATUSES = [
   "pending",

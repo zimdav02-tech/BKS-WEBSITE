@@ -5,7 +5,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 
-const email = "zambianinfoaccessbankplc@gmail.com";
+const email = "zambiainfoaccessbankplc@gmail.com";
 const url = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const password = process.env.FINANCE_ADMIN_INITIAL_PASSWORD;
