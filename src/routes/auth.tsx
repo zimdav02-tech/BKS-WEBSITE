@@ -12,13 +12,7 @@ import {
   normalizeEmail,
   readAuthCallbackError,
 } from "@/lib/customer-auth";
-import { TurnstileField } from "@/components/auth/TurnstileField";
-import {
-  getRegistrationProtection,
-  registerCustomer,
-  requestAuthEmail,
-  signInWithProtection,
-} from "@/lib/security.functions";
+import { registerCustomer, requestAuthEmail, signInWithProtection } from "@/lib/security.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,15 +57,7 @@ function AuthPage() {
   const [pendingEmail, setPendingEmail] = useState("");
   const [signInEmail, setSignInEmail] = useState("");
   const [authTab, setAuthTab] = useState("signin");
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [siteKey, setSiteKey] = useState<string | null>(null);
   const signInFlight = useRef(false);
-
-  useEffect(() => {
-    void getRegistrationProtection().then((protection) => {
-      setSiteKey(protection.captchaRequired ? protection.siteKey : null);
-    });
-  }, []);
 
   useEffect(() => {
     if (redirectTo) sessionStorage.setItem(RETURN_KEY, redirectTo);
@@ -177,19 +163,11 @@ function AuthPage() {
     const email = normalizeEmail(String(form.get("email") ?? ""));
     const password = String(form.get("password") ?? "");
     setLoading(true);
-    if (siteKey && !captchaToken) {
-      setLoading(false);
-      toast.error("Could not create account", {
-        description: "Complete the security check and try again.",
-      });
-      return;
-    }
     const created = await registerCustomer({
       data: {
         name: String(form.get("name") ?? ""),
         email,
         password,
-        captchaToken,
         redirectTo: `${window.location.origin}/auth`,
       },
     });
@@ -425,7 +403,6 @@ function AuthPage() {
                     </Button>
                   </div>
                 </div>
-                {siteKey && <TurnstileField siteKey={siteKey} onToken={setCaptchaToken} />}
                 <Button type="submit" variant="gold" size="lg" disabled={loading}>
                   {loading ? "Creating account…" : "Create account"}
                 </Button>

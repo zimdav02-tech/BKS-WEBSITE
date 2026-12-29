@@ -7,27 +7,6 @@ export function requestIp(): string {
   return clientIp(request?.headers ?? new Headers());
 }
 
-export function captchaConfigured(): boolean {
-  return Boolean(process.env.TURNSTILE_SECRET_KEY && process.env.VITE_TURNSTILE_SITE_KEY);
-}
-
-export function turnstileSiteKey(): string | null {
-  return process.env.VITE_TURNSTILE_SITE_KEY || null;
-}
-
-export async function verifyTurnstile(token: string, ip: string): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret || !token) return false;
-  const body = new URLSearchParams({ secret, response: token, remoteip: ip });
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body,
-  });
-  if (!response.ok) return false;
-  const result = (await response.json()) as { success?: boolean };
-  return result.success === true;
-}
-
 export async function adminClient() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
