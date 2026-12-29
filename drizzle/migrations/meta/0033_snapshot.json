@@ -1,0 +1,18 @@
+{
+  "id": "b7c1e2a4-6d90-4f18-9c33-0033accountdel",
+  "prevId": "e3cfa675-9bd6-4df9-9f3f-70231323a6eb",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {},
+  "enums": {},
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

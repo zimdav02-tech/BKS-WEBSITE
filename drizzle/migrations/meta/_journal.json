@@ -232,6 +232,13 @@
       "when": 1798537412473,
       "tag": "0032_fix_registration_crypto_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798545600033,
+      "tag": "0033_account_deletion_and_finance_claim",
+      "breakpoints": true
     }
   ]
 }

@@ -52,6 +52,10 @@ export async function loadMyStaffAccess(): Promise<StaffAccess> {
   if (claimError) {
     console.warn("ensure_designated_super_admin:", claimError.message);
   }
+  const { error: financeClaimError } = await supabase.rpc("ensure_designated_finance_admin");
+  if (financeClaimError) {
+    console.warn("ensure_designated_finance_admin:", financeClaimError.message);
+  }
 
   const { data, error } = await supabase
     .from("user_roles")
