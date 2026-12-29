@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  captchaVerificationRequired,
   emailLooksValid,
   passwordLooksValid,
   sanitizeEmail,
@@ -16,13 +15,6 @@ test("registration input is normalised", () => {
   assert.equal(emailLooksValid("not-an-email"), false);
   assert.equal(passwordLooksValid("short"), false);
   assert.equal(passwordLooksValid("longenough"), true);
-});
-
-test("CAPTCHA is enforced only when the provider is configured", () => {
-  assert.equal(captchaVerificationRequired(true, false), false);
-  assert.equal(captchaVerificationRequired(true, true), true);
-  assert.equal(captchaVerificationRequired(false, true), false);
-  assert.equal(captchaVerificationRequired(false, false), false);
 });
 
 test("only the super admin can open security settings", () => {

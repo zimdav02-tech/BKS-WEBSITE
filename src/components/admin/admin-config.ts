@@ -171,8 +171,7 @@ export const moduleDetails: Record<
   },
   settings: {
     title: "Authentication and Security",
-    description:
-      "CAPTCHA, rate limits, verification, disposable email rules and administrator MFA.",
+    description: "Rate limits, verification, disposable email rules and administrator MFA.",
     icon: Settings,
   },
 };

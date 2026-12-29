@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
-  captchaVerificationRequired,
   emailLooksValid,
   passwordLooksValid,
   sanitizeEmail,
@@ -10,37 +9,9 @@ import {
 
 type AuthMessage = { ok: boolean; message: string };
 
-export const getRegistrationProtection = createServerFn({ method: "GET" }).handler(async () => {
-  const { captchaConfigured, turnstileSiteKey, adminClient } =
-    await import("@/lib/security.server");
-  let enabled = true;
-  try {
-    const admin = await adminClient();
-    const settings = await admin
-      .from("security_settings" as never)
-      .select("captcha_enabled")
-      .eq("id", true)
-      .maybeSingle();
-    enabled = (settings.data as { captcha_enabled?: boolean } | null)?.captcha_enabled !== false;
-  } catch {
-    enabled = true;
-  }
-  return {
-    captchaRequired: captchaVerificationRequired(enabled, captchaConfigured()),
-    siteKey: captchaVerificationRequired(enabled, captchaConfigured()) ? turnstileSiteKey() : null,
-    captchaConfigured: captchaConfigured(),
-  };
-});
-
 export const registerCustomer = createServerFn({ method: "POST" })
   .validator(
-    (input: {
-      name: string;
-      email: string;
-      password: string;
-      captchaToken: string;
-      redirectTo: string;
-    }) => input,
+    (input: { name: string; email: string; password: string; redirectTo: string }) => input,
   )
   .handler(async ({ data }): Promise<AuthMessage & { email?: string }> => {
     const server = await import("@/lib/security.server");
@@ -61,21 +32,6 @@ export const registerCustomer = createServerFn({ method: "POST" })
       admin = await server.adminClient();
     } catch {
       return { ok: false, message: "Registration checks are not configured on the server." };
-    }
-
-    const settings = await admin
-      .from("security_settings" as never)
-      .select("captcha_enabled")
-      .eq("id", true)
-      .maybeSingle();
-    const captchaEnabled =
-      (settings.data as { captcha_enabled?: boolean } | null)?.captcha_enabled !== false;
-    // The security setting defaults to on, and a missing settings row is treated
-    // the same way. Without Turnstile keys the check cannot run, so registration
-    // continues through the remaining server-side account checks.
-    if (captchaVerificationRequired(captchaEnabled, server.captchaConfigured())) {
-      const passed = await server.verifyTurnstile(data.captchaToken, ip);
-      if (!passed) return { ok: false, message: "Complete the security check and try again." };
     }
 
     const ticket = await admin.rpc(

@@ -9,7 +9,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles } from "@/hooks/useAdmin";
 
 type Settings = {
-  captcha_enabled: boolean;
   disposable_email_block: boolean;
   registration_limit: number;
   registration_window_minutes: number;
@@ -71,7 +70,6 @@ export function SecuritySettings() {
       <AdminPanel className="space-y-4">
         {(
           [
-            ["captcha_enabled", "CAPTCHA protection"],
             ["disposable_email_block", "Block temporary email domains"],
             ["email_verification_required", "Require email verification"],
             ["admin_mfa_required", "Require Super Administrator MFA"],
