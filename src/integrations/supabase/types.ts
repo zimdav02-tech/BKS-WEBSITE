@@ -878,6 +878,449 @@ export type Database = {
         }
         Relationships: []
       }
+      finance_audit_logs: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          new_status: string | null
+          previous_status: string | null
+          transaction_reference: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          new_status?: string | null
+          previous_status?: string | null
+          transaction_reference?: string | null
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          new_status?: string | null
+          previous_status?: string | null
+          transaction_reference?: string | null
+        }
+        Relationships: []
+      }
+      finance_bank_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          branch: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          low_balance_threshold: number
+          notes: string | null
+          opening_balance: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          branch?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          low_balance_threshold?: number
+          notes?: string | null
+          opening_balance?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          bank_name?: string
+          branch?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          low_balance_threshold?: number
+          notes?: string | null
+          opening_balance?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      finance_bank_integrations: {
+        Row: {
+          bank_account_id: string | null
+          created_at: string
+          id: string
+          integration_kind: string
+          last_tested_at: string | null
+          notes: string | null
+          provider_name: string
+          status: string
+          updated_at: string
+          webhook_path: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bank_account_id?: string | null
+          created_at?: string
+          id?: string
+          integration_kind: string
+          last_tested_at?: string | null
+          notes?: string | null
+          provider_name: string
+          status?: string
+          updated_at?: string
+          webhook_path?: string | null
+        }
+        Update: {
+          bank_account_id?: string | null
+          created_at?: string
+          id?: string
+          integration_kind?: string
+          last_tested_at?: string | null
+          notes?: string | null
+          provider_name?: string
+          status?: string
+          updated_at?: string
+          webhook_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_bank_integrations_bank_account_id_fkey"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "finance_bank_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_portal_accounts: {
+        Row: {
+          created_at: string
+          must_change_password: boolean
+          password_changed_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          must_change_password?: boolean
+          password_changed_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          must_change_password?: boolean
+          password_changed_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      finance_reconciliations: {
+        Row: {
+          created_at: string
+          id: string
+          matched_by: string | null
+          payment_id: string
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          matched_by?: string | null
+          payment_id: string
+          transaction_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          matched_by?: string | null
+          payment_id?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_reconciliations_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_reconciliations_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: true
+            referencedRelation: "finance_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_settings: {
+        Row: {
+          default_low_balance: number
+          high_value_reversal_amount: number
+          id: boolean
+          unusual_amount_multiplier: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          default_low_balance?: number
+          high_value_reversal_amount?: number
+          id?: boolean
+          unusual_amount_multiplier?: number
+          updated_at?: string
+        }
+        Update: {
+          default_low_balance?: number
+          high_value_reversal_amount?: number
+          id?: boolean
+          unusual_amount_multiplier?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      finance_statement_imports: {
+        Row: {
+          bank_account_id: string
+          created_at: string
+          filename: string | null
+          id: string
+          imported_by: string | null
+          row_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          bank_account_id: string
+          created_at?: string
+          filename?: string | null
+          id?: string
+          imported_by?: string | null
+          row_count?: number
+        }
+        Update: {
+          bank_account_id?: string
+          created_at?: string
+          filename?: string | null
+          id?: string
+          imported_by?: string | null
+          row_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_statement_imports_bank_account_id_fkey"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "finance_bank_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_transaction_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          new_status: string | null
+          previous_status: string | null
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          new_status?: string | null
+          previous_status?: string | null
+          transaction_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          new_status?: string | null
+          previous_status?: string | null
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_transaction_events_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "finance_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_transactions: {
+        Row: {
+          amount: number
+          bank_account_id: string
+          bank_reference: string | null
+          booking_id: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          counterparty: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          description: string
+          direction: string
+          division: string | null
+          evidence_note: string | null
+          evidence_source: string | null
+          id: string
+          import_id: string | null
+          occurred_at: string
+          original_transaction_id: string | null
+          payment_id: string | null
+          reference: string
+          rejection_reason: string | null
+          reversal_authorised_by: string | null
+          reversal_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          supporting_document_path: string | null
+          updated_at: string
+          finance_has_bank_evidence: boolean | null
+          finance_transaction_json: Json | null
+        }
+        ComputedFields: "finance_has_bank_evidence" | "finance_transaction_json"
+        Insert: {
+          amount: number
+          bank_account_id: string
+          bank_reference?: string | null
+          booking_id?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          counterparty?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency: string
+          description: string
+          direction: string
+          division?: string | null
+          evidence_note?: string | null
+          evidence_source?: string | null
+          id?: string
+          import_id?: string | null
+          occurred_at: string
+          original_transaction_id?: string | null
+          payment_id?: string | null
+          reference: string
+          rejection_reason?: string | null
+          reversal_authorised_by?: string | null
+          reversal_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          supporting_document_path?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          bank_account_id?: string
+          bank_reference?: string | null
+          booking_id?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          counterparty?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string
+          direction?: string
+          division?: string | null
+          evidence_note?: string | null
+          evidence_source?: string | null
+          id?: string
+          import_id?: string | null
+          occurred_at?: string
+          original_transaction_id?: string | null
+          payment_id?: string | null
+          reference?: string
+          rejection_reason?: string | null
+          reversal_authorised_by?: string | null
+          reversal_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          supporting_document_path?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_transactions_bank_account_id_fkey"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "finance_bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "finance_statement_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_original_transaction_id_fkey"
+            columns: ["original_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "finance_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_transactions_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           attachment_name: string | null
@@ -2048,6 +2491,166 @@ export type Database = {
         Args: { _customer_id: string }
         Returns: undefined
       }
+      finance_account_activity: { Args: { _account_id: string }; Returns: Json }
+      finance_account_balance: {
+        Args: { _account_id: string }
+        Returns: number
+      }
+      finance_approve_transaction: {
+        Args: { _transaction_id: string }
+        Returns: Json
+      }
+      finance_audit_log: { Args: { _limit?: number }; Returns: Json }
+      finance_authorise_reversal: {
+        Args: { _transaction_id: string }
+        Returns: Json
+      }
+      finance_check_account_alerts: {
+        Args: { _account_id: string }
+        Returns: undefined
+      }
+      finance_complete_password_change: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      finance_confirm_transaction: {
+        Args: { _bank_reference: string; _transaction_id: string }
+        Returns: Json
+      }
+      finance_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
+      finance_division_activity: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      finance_division_for_payment: {
+        Args: { _payment_id: string }
+        Returns: string
+      }
+      finance_has_bank_evidence: {
+        Args: {
+          _tx: Omit<
+            Database["public"]["Tables"]["finance_transactions"]["Row"],
+            Database["public"]["Tables"]["finance_transactions"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      finance_import_statement: {
+        Args: { _account_id: string; _filename: string; _rows: Json }
+        Returns: Json
+      }
+      finance_integration_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      finance_list_accounts: { Args: Record<PropertyKey, never>; Returns: Json }
+      finance_list_transactions: {
+        Args: { _account_id?: string; _status?: string }
+        Returns: Json
+      }
+      finance_next_reference: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      finance_notify: {
+        Args: {
+          _description: string
+          _priority?: string
+          _reference: string
+          _title: string
+        }
+        Returns: undefined
+      }
+      finance_period_summary: {
+        Args: { _from: string; _to: string }
+        Returns: Json
+      }
+      finance_portal_allowed: { Args: { _user_id: string }; Returns: boolean }
+      finance_portal_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      finance_reconcile_payment: {
+        Args: { _payment_id: string; _transaction_id: string }
+        Returns: Json
+      }
+      finance_record_event: {
+        Args: {
+          _action: string
+          _details?: Json
+          _new: string
+          _previous: string
+          _tx: Omit<
+            Database["public"]["Tables"]["finance_transactions"]["Row"],
+            Database["public"]["Tables"]["finance_transactions"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      finance_record_transaction: {
+        Args: {
+          _account_id: string
+          _amount: number
+          _bank_reference: string
+          _counterparty: string
+          _description: string
+          _direction: string
+          _division: string
+          _document_path: string
+          _occurred_at: string
+        }
+        Returns: Json
+      }
+      finance_register_account: {
+        Args: {
+          _account_name: string
+          _account_number: string
+          _bank_name: string
+          _branch: string
+          _currency: string
+          _low_balance_threshold: number
+          _opening_balance: number
+        }
+        Returns: Json
+      }
+      finance_reject_transaction: {
+        Args: { _reason: string; _transaction_id: string }
+        Returns: Json
+      }
+      finance_report: {
+        Args: { _from: string; _kind: string; _to: string }
+        Returns: Json
+      }
+      finance_request_reversal: {
+        Args: { _reason: string; _transaction_id: string }
+        Returns: Json
+      }
+      finance_transaction_detail: {
+        Args: { _transaction_id: string }
+        Returns: Json
+      }
+      finance_transaction_json: {
+        Args: {
+          _row: Omit<
+            Database["public"]["Tables"]["finance_transactions"]["Row"],
+            Database["public"]["Tables"]["finance_transactions"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      finance_unreconciled_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      finance_write_audit: {
+        Args: {
+          _action: string
+          _details?: Json
+          _entity_id: string
+          _entity_type: string
+          _new: string
+          _previous: string
+          _reference: string
+        }
+        Returns: undefined
+      }
       flag_security_event: {
         Args: {
           _account_id: string
@@ -2086,6 +2689,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      grant_designated_finance_admin: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
       grant_designated_super_admin: {
         Args: { _user_id: string }
         Returns: undefined
@@ -2116,6 +2723,7 @@ export type Database = {
       is_console_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_customer_record: { Args: { _user_id: string }; Returns: boolean }
       is_disposable_email: { Args: { address: string }; Returns: boolean }
+      is_finance_admin: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       issue_registration_ticket: {
@@ -2161,6 +2769,10 @@ export type Database = {
           _user_id: string
         }
         Returns: Json
+      }
+      mask_account_number: {
+        Args: { _account_number: string }
+        Returns: string
       }
       note_auth_message_request: {
         Args: { _email: string; _ip: string; _kind: string }
@@ -2351,6 +2963,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      require_finance_portal: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       require_privileged_mfa: {
         Args: Record<PropertyKey, never>
@@ -2673,6 +3289,7 @@ export type Database = {
         | "finance"
         | "operations"
         | "customer"
+        | "finance_admin"
       booking_stage:
         | "submitted"
         | "approved"
@@ -2884,6 +3501,7 @@ export const Constants = {
         "finance",
         "operations",
         "customer",
+        "finance_admin",
       ],
       booking_stage: [
         "submitted",
