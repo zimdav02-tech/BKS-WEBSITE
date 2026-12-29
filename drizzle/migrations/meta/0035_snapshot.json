@@ -1,0 +1,18 @@
+{
+  "id": "d9e3a4c6-8f12-4b30-9e55-0035financeclaim",
+  "prevId": "c8d2f3b5-7e01-4a29-8d44-0034financeemail",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {},
+  "enums": {},
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

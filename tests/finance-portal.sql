@@ -49,6 +49,9 @@ BEGIN
   END IF;
 
   PERFORM set_config('request.jwt.claim.sub', finance_id::text, true);
+  UPDATE auth.users SET email_confirmed_at = now() WHERE id = finance_id;
+  UPDATE public.profiles SET is_verified = true, status = 'active' WHERE id = finance_id;
+  PERFORM set_config('request.jwt.claim.sub', finance_id::text, true);
   UPDATE public.finance_portal_accounts SET must_change_password = false WHERE user_id = finance_id;
 
   account := public.finance_register_account(

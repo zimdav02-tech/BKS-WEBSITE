@@ -246,6 +246,13 @@
       "when": 1798549200034,
       "tag": "0034_designated_finance_email",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798552800035,
+      "tag": "0035_finance_password_claim",
+      "breakpoints": true
     }
   ]
 }
