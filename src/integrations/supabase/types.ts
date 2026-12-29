@@ -57,7 +57,7 @@ export type Database = {
           pickup_location: string | null
           stage: Database["public"]["Enums"]["transfer_stage"]
           updated_at: string
-          user_id: string
+          user_id: string | null
           vehicle_id: string | null
         }
         ComputedFields: never
@@ -75,7 +75,7 @@ export type Database = {
           pickup_location?: string | null
           stage?: Database["public"]["Enums"]["transfer_stage"]
           updated_at?: string
-          user_id: string
+          user_id?: string | null
           vehicle_id?: string | null
         }
         Update: {
@@ -92,7 +92,7 @@ export type Database = {
           pickup_location?: string | null
           stage?: Database["public"]["Enums"]["transfer_stage"]
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
           vehicle_id?: string | null
         }
         Relationships: [
@@ -101,6 +101,20 @@ export type Database = {
             columns: ["booking_id"]
             isOneToOne: false
             referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "airport_transfers_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "staff_vehicle_catalogue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "airport_transfers_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_listings"
             referencedColumns: ["id"]
           },
           {
@@ -149,7 +163,21 @@ export type Database = {
             foreignKeyName: "apartment_blackouts_apartment_id_fkey"
             columns: ["apartment_id"]
             isOneToOne: false
+            referencedRelation: "apartment_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "apartment_blackouts_apartment_id_fkey"
+            columns: ["apartment_id"]
+            isOneToOne: false
             referencedRelation: "apartments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "apartment_blackouts_apartment_id_fkey"
+            columns: ["apartment_id"]
+            isOneToOne: false
+            referencedRelation: "staff_apartment_catalogue"
             referencedColumns: ["id"]
           },
         ]
@@ -331,7 +359,21 @@ export type Database = {
             foreignKeyName: "booking_services_apartment_id_fkey"
             columns: ["apartment_id"]
             isOneToOne: false
+            referencedRelation: "apartment_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_services_apartment_id_fkey"
+            columns: ["apartment_id"]
+            isOneToOne: false
             referencedRelation: "apartments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_services_apartment_id_fkey"
+            columns: ["apartment_id"]
+            isOneToOne: false
+            referencedRelation: "staff_apartment_catalogue"
             referencedColumns: ["id"]
           },
           {
@@ -339,6 +381,20 @@ export type Database = {
             columns: ["booking_id"]
             isOneToOne: false
             referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_services_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "staff_vehicle_catalogue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_services_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_listings"
             referencedColumns: ["id"]
           },
           {
@@ -364,7 +420,7 @@ export type Database = {
           title: string | null
           total_amount: number
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -380,7 +436,7 @@ export type Database = {
           title?: string | null
           total_amount?: number
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -395,7 +451,7 @@ export type Database = {
           title?: string | null
           total_amount?: number
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -426,7 +482,7 @@ export type Database = {
           service_request_id: string | null
           status: string
           updated_at: string
-          user_id: string
+          user_id: string | null
           weight_kg: number | null
           width_cm: number | null
         }
@@ -457,7 +513,7 @@ export type Database = {
           service_request_id?: string | null
           status?: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
           weight_kg?: number | null
           width_cm?: number | null
         }
@@ -487,7 +543,7 @@ export type Database = {
           service_request_id?: string | null
           status?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
           weight_kg?: number | null
           width_cm?: number | null
         }
@@ -567,6 +623,20 @@ export type Database = {
             foreignKeyName: "cargo_shipments_vehicle_id_fkey"
             columns: ["vehicle_id"]
             isOneToOne: false
+            referencedRelation: "staff_vehicle_catalogue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cargo_shipments_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cargo_shipments_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
             referencedRelation: "vehicles"
             referencedColumns: ["id"]
           },
@@ -626,7 +696,7 @@ export type Database = {
           subject: string
           support_status: string
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -646,7 +716,7 @@ export type Database = {
           subject?: string
           support_status?: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           assigned_to?: string | null
@@ -665,7 +735,7 @@ export type Database = {
           subject?: string
           support_status?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -706,6 +776,22 @@ export type Database = {
         }
         Relationships: []
       }
+      disposable_email_domains: {
+        Row: {
+          created_at: string
+          domain: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          domain: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
           category: Database["public"]["Enums"]["document_category"]
@@ -716,7 +802,7 @@ export type Database = {
           size_bytes: number | null
           storage_path: string
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -728,7 +814,7 @@ export type Database = {
           size_bytes?: number | null
           storage_path: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           category?: Database["public"]["Enums"]["document_category"]
@@ -739,7 +825,7 @@ export type Database = {
           size_bytes?: number | null
           storage_path?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -802,7 +888,7 @@ export type Database = {
           id: string
           is_internal: boolean
           read_at: string | null
-          sender_id: string
+          sender_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -815,7 +901,7 @@ export type Database = {
           id?: string
           is_internal?: boolean
           read_at?: string | null
-          sender_id: string
+          sender_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -827,7 +913,7 @@ export type Database = {
           id?: string
           is_internal?: boolean
           read_at?: string | null
-          sender_id?: string
+          sender_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -875,7 +961,7 @@ export type Database = {
           reference: string | null
           title: string
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -893,7 +979,7 @@ export type Database = {
           reference?: string | null
           title: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           action_url?: string | null
@@ -910,7 +996,7 @@ export type Database = {
           reference?: string | null
           title?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -930,7 +1016,7 @@ export type Database = {
           reviewed_by: string | null
           status: Database["public"]["Enums"]["payment_status"]
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -948,7 +1034,7 @@ export type Database = {
           reviewed_by?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           amount?: number
@@ -965,7 +1051,7 @@ export type Database = {
           reviewed_by?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -1014,6 +1100,37 @@ export type Database = {
         }
         Relationships: []
       }
+      registration_tickets: {
+        Row: {
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          ip_address: string | null
+          token_hash: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          ip_address?: string | null
+          token_hash: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          token_hash?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           booking_id: string | null
@@ -1023,7 +1140,7 @@ export type Database = {
           rating: number
           subject: string
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1034,7 +1151,7 @@ export type Database = {
           rating: number
           subject: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           booking_id?: string | null
@@ -1044,7 +1161,7 @@ export type Database = {
           rating?: number
           subject?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -1090,6 +1207,129 @@ export type Database = {
           label?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      security_events: {
+        Row: {
+          account_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          email: string | null
+          event_type: string
+          id: string
+          ip_address: string | null
+          reason: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          email?: string | null
+          event_type: string
+          id?: string
+          ip_address?: string | null
+          reason: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          account_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          email?: string | null
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      security_rate_buckets: {
+        Row: {
+          attempt_count: number
+          bucket_key: string
+          cooldown_until: string | null
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_count?: number
+          bucket_key: string
+          cooldown_until?: string | null
+          window_started_at?: string
+        }
+        Update: {
+          attempt_count?: number
+          bucket_key?: string
+          cooldown_until?: string | null
+          window_started_at?: string
+        }
+        Relationships: []
+      }
+      security_settings: {
+        Row: {
+          admin_login_limit: number
+          admin_mfa_required: boolean
+          captcha_enabled: boolean
+          disposable_email_block: boolean
+          email_verification_required: boolean
+          id: boolean
+          login_cooldown_minutes: number
+          login_ip_limit: number
+          login_limit: number
+          login_window_minutes: number
+          registration_limit: number
+          registration_window_minutes: number
+          suspicious_detection: boolean
+          updated_at: string
+          updated_by: string | null
+          verification_request_limit: number
+        }
+        ComputedFields: never
+        Insert: {
+          admin_login_limit?: number
+          admin_mfa_required?: boolean
+          captcha_enabled?: boolean
+          disposable_email_block?: boolean
+          email_verification_required?: boolean
+          id?: boolean
+          login_cooldown_minutes?: number
+          login_ip_limit?: number
+          login_limit?: number
+          login_window_minutes?: number
+          registration_limit?: number
+          registration_window_minutes?: number
+          suspicious_detection?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          verification_request_limit?: number
+        }
+        Update: {
+          admin_login_limit?: number
+          admin_mfa_required?: boolean
+          captcha_enabled?: boolean
+          disposable_email_block?: boolean
+          email_verification_required?: boolean
+          id?: boolean
+          login_cooldown_minutes?: number
+          login_ip_limit?: number
+          login_limit?: number
+          login_window_minutes?: number
+          registration_limit?: number
+          registration_window_minutes?: number
+          suspicious_detection?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          verification_request_limit?: number
         }
         Relationships: []
       }
@@ -1224,6 +1464,20 @@ export type Database = {
           vehicle_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "vehicle_maintenance_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "staff_vehicle_catalogue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_maintenance_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_listings"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "vehicle_maintenance_vehicle_id_fkey"
             columns: ["vehicle_id"]
@@ -1370,10 +1624,245 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      apartment_listings: {
+        Row: {
+          address: string | null
+          amenities: string[] | null
+          bedrooms: number | null
+          city: string | null
+          description: string | null
+          house_rules: string | null
+          id: string | null
+          images: string[] | null
+          is_active: boolean | null
+          map_url: string | null
+          name: string | null
+          nightly_rate: number | null
+          unit_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          amenities?: string[] | null
+          bedrooms?: number | null
+          city?: string | null
+          description?: string | null
+          house_rules?: string | null
+          id?: string | null
+          images?: string[] | null
+          is_active?: boolean | null
+          map_url?: string | null
+          name?: string | null
+          nightly_rate?: number | null
+          unit_type?: string | null
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[] | null
+          bedrooms?: number | null
+          city?: string | null
+          description?: string | null
+          house_rules?: string | null
+          id?: string | null
+          images?: string[] | null
+          is_active?: boolean | null
+          map_url?: string | null
+          name?: string | null
+          nightly_rate?: number | null
+          unit_type?: string | null
+        }
+        Relationships: []
+      }
+      staff_apartment_catalogue: {
+        Row: {
+          address: string | null
+          amenities: string[] | null
+          bedrooms: number | null
+          city: string | null
+          created_at: string | null
+          description: string | null
+          hold_reason: string | null
+          house_rules: string | null
+          id: string | null
+          images: string[] | null
+          is_active: boolean | null
+          map_url: string | null
+          name: string | null
+          nightly_rate: number | null
+          unit_type: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          amenities?: string[] | null
+          bedrooms?: number | null
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          hold_reason?: string | null
+          house_rules?: string | null
+          id?: string | null
+          images?: string[] | null
+          is_active?: boolean | null
+          map_url?: string | null
+          name?: string | null
+          nightly_rate?: number | null
+          unit_type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[] | null
+          bedrooms?: number | null
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          hold_reason?: string | null
+          house_rules?: string | null
+          id?: string | null
+          images?: string[] | null
+          is_active?: boolean | null
+          map_url?: string | null
+          name?: string | null
+          nightly_rate?: number | null
+          unit_type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      staff_vehicle_catalogue: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          daily_rate: number | null
+          fuel_policy: string | null
+          fuel_type: string | null
+          hourly_rate: number | null
+          id: string | null
+          images: string[] | null
+          is_active: boolean | null
+          make: string | null
+          model: string | null
+          name: string | null
+          registration: string | null
+          seats: number | null
+          service_hold: Database["public"]["Enums"]["vehicle_status"] | null
+          status: Database["public"]["Enums"]["vehicle_status"] | null
+          transmission: string | null
+          updated_at: string | null
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          daily_rate?: number | null
+          fuel_policy?: string | null
+          fuel_type?: string | null
+          hourly_rate?: number | null
+          id?: string | null
+          images?: string[] | null
+          is_active?: boolean | null
+          make?: string | null
+          model?: string | null
+          name?: string | null
+          registration?: string | null
+          seats?: number | null
+          service_hold?: Database["public"]["Enums"]["vehicle_status"] | null
+          status?: Database["public"]["Enums"]["vehicle_status"] | null
+          transmission?: string | null
+          updated_at?: string | null
+          year?: number | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          daily_rate?: number | null
+          fuel_policy?: string | null
+          fuel_type?: string | null
+          hourly_rate?: number | null
+          id?: string | null
+          images?: string[] | null
+          is_active?: boolean | null
+          make?: string | null
+          model?: string | null
+          name?: string | null
+          registration?: string | null
+          seats?: number | null
+          service_hold?: Database["public"]["Enums"]["vehicle_status"] | null
+          status?: Database["public"]["Enums"]["vehicle_status"] | null
+          transmission?: string | null
+          updated_at?: string | null
+          year?: number | null
+        }
+        Relationships: []
+      }
+      vehicle_listings: {
+        Row: {
+          category: string | null
+          daily_rate: number | null
+          fuel_policy: string | null
+          fuel_type: string | null
+          hourly_rate: number | null
+          id: string | null
+          images: string[] | null
+          is_active: boolean | null
+          make: string | null
+          model: string | null
+          name: string | null
+          registration: string | null
+          seats: number | null
+          status: Database["public"]["Enums"]["vehicle_status"] | null
+          transmission: string | null
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          daily_rate?: number | null
+          fuel_policy?: string | null
+          fuel_type?: string | null
+          hourly_rate?: number | null
+          id?: string | null
+          images?: string[] | null
+          is_active?: boolean | null
+          make?: string | null
+          model?: string | null
+          name?: string | null
+          registration?: string | null
+          seats?: number | null
+          status?: Database["public"]["Enums"]["vehicle_status"] | null
+          transmission?: string | null
+          year?: number | null
+        }
+        Update: {
+          category?: string | null
+          daily_rate?: number | null
+          fuel_policy?: string | null
+          fuel_type?: string | null
+          hourly_rate?: number | null
+          id?: string | null
+          images?: string[] | null
+          is_active?: boolean | null
+          make?: string | null
+          model?: string | null
+          name?: string | null
+          registration?: string | null
+          seats?: number | null
+          status?: Database["public"]["Enums"]["vehicle_status"] | null
+          transmission?: string | null
+          year?: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       account_is_open: { Args: { _user_id: string }; Returns: boolean }
+      add_disposable_email_domain: {
+        Args: { _domain: string }
+        Returns: undefined
+      }
       admin_report: {
         Args: {
           _category?: string
@@ -1405,9 +1894,17 @@ export type Database = {
           status: string
         }[]
       }
+      apartment_image_visible: {
+        Args: { _apartment_id: string }
+        Returns: boolean
+      }
       apply_vehicle_status: {
         Args: { _vehicle_id: string }
         Returns: undefined
+      }
+      assert_login_allowed: {
+        Args: { _email: string; _ip: string }
+        Returns: Json
       }
       assign_airport_transfer: {
         Args: { _driver_id: string; _transfer_id: string; _vehicle_id: string }
@@ -1426,6 +1923,18 @@ export type Database = {
           _transfer_id: string
         }
         Returns: string
+      }
+      can_manage_apartments: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      can_manage_vehicles: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      can_read_apartment_records: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       cargo_actor_allowed: {
         Args: Record<PropertyKey, never>
@@ -1451,6 +1960,7 @@ export type Database = {
         }
         Returns: Json
       }
+      clear_rate_bucket: { Args: { _key: string }; Returns: undefined }
       compute_vehicle_status: {
         Args: { _vehicle_id: string }
         Returns: Database["public"]["Enums"]["vehicle_status"]
@@ -1496,15 +2006,85 @@ export type Database = {
         }
         Returns: Json
       }
+      current_security_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_login_limit: number
+          admin_mfa_required: boolean
+          captcha_enabled: boolean
+          disposable_email_block: boolean
+          email_verification_required: boolean
+          id: boolean
+          login_cooldown_minutes: number
+          login_ip_limit: number
+          login_limit: number
+          login_window_minutes: number
+          registration_limit: number
+          registration_window_minutes: number
+          suspicious_detection: boolean
+          updated_at: string
+          updated_by: string | null
+          verification_request_limit: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "security_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       customer_staff_roles: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"][]
       }
       deactivate_announcement: { Args: { _id: string }; Returns: undefined }
+      email_domain: { Args: { address: string }; Returns: string }
       employment_blocks_staff: { Args: { _user_id: string }; Returns: boolean }
       ensure_designated_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      finalize_customer_account_deletion: {
+        Args: { _customer_id: string }
+        Returns: undefined
+      }
+      flag_security_event: {
+        Args: {
+          _account_id: string
+          _details?: Json
+          _email: string
+          _event_type: string
+          _ip: string
+          _reason: string
+        }
+        Returns: string
+      }
+      get_security_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_login_limit: number
+          admin_mfa_required: boolean
+          captcha_enabled: boolean
+          disposable_email_block: boolean
+          email_verification_required: boolean
+          id: boolean
+          login_cooldown_minutes: number
+          login_ip_limit: number
+          login_limit: number
+          login_window_minutes: number
+          registration_limit: number
+          registration_window_minutes: number
+          suspicious_detection: boolean
+          updated_at: string
+          updated_by: string | null
+          verification_request_limit: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "security_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       grant_designated_super_admin: {
         Args: { _user_id: string }
@@ -1533,9 +2113,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_console_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_customer_record: { Args: { _user_id: string }; Returns: boolean }
+      is_disposable_email: { Args: { address: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      issue_registration_ticket: {
+        Args: { _email: string; _ip: string }
+        Returns: Json
+      }
       list_customer_directory: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1552,6 +2138,20 @@ export type Database = {
           status: string
         }[]
       }
+      list_security_events: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_id: string
+          created_at: string
+          email: string
+          event_type: string
+          id: string
+          ip_address: string
+          reason: string
+          status: string
+        }[]
+      }
+      lookup_staff_email: { Args: { _email: string }; Returns: boolean }
       manage_employee_account: {
         Args: {
           _decision: string
@@ -1562,9 +2162,26 @@ export type Database = {
         }
         Returns: Json
       }
+      note_auth_message_request: {
+        Args: { _email: string; _ip: string; _kind: string }
+        Returns: Json
+      }
+      note_customer_deletion_failure: {
+        Args: { _customer_id: string; _reason: string }
+        Returns: undefined
+      }
       note_customer_profile_view: {
         Args: { _customer_id: string }
         Returns: undefined
+      }
+      note_login_attempt: {
+        Args: {
+          _email: string
+          _ip: string
+          _staff: boolean
+          _success: boolean
+        }
+        Returns: Json
       }
       notify_event: {
         Args: {
@@ -1604,6 +2221,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      prepare_customer_account_deletion: {
+        Args: { _customer_id: string }
+        Returns: Json
+      }
       publish_announcement: {
         Args: {
           _all_approved?: boolean
@@ -1637,6 +2258,15 @@ export type Database = {
           _to?: string
         }
         Returns: string
+      }
+      record_security_rejection: {
+        Args: {
+          _email: string
+          _event_type: string
+          _ip: string
+          _reason: string
+        }
+        Returns: undefined
       }
       record_staff_action: {
         Args: {
@@ -1722,6 +2352,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      require_privileged_mfa: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       review_employee_application: {
         Args: {
           _decision: string
@@ -1751,6 +2385,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      review_security_event: {
+        Args: { _event_id: string; _status: string }
+        Returns: undefined
+      }
       role_is_active: {
         Args: {
           _roles: Database["public"]["Enums"]["app_role"][]
@@ -1767,6 +2405,10 @@ export type Database = {
       }
       same_department: {
         Args: { _actor: string; _target: string }
+        Returns: boolean
+      }
+      security_actor_is_privileged: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       set_airport_transfer_status: {
@@ -1815,6 +2457,12 @@ export type Database = {
       set_notification_preference: {
         Args: { _category: string; _enabled: boolean }
         Returns: undefined
+      }
+      staff_in_departments: {
+        Args: {
+          _departments: Database["public"]["Enums"]["staff_department"][]
+        }
+        Returns: boolean
       }
       submit_customer_booking: {
         Args: {
@@ -1866,6 +2514,15 @@ export type Database = {
       support_transition_allowed: {
         Args: { _from: string; _to: string }
         Returns: boolean
+      }
+      touch_rate_bucket: {
+        Args: {
+          _cooldown_minutes: number
+          _key: string
+          _limit: number
+          _window_minutes: number
+        }
+        Returns: Json
       }
       transfer_actor_allowed: {
         Args: Record<PropertyKey, never>
@@ -1940,6 +2597,33 @@ export type Database = {
         Args: { _job_title: string; _staff_note: string; _user_id: string }
         Returns: Json
       }
+      update_security_settings: {
+        Args: { _settings: Json }
+        Returns: {
+          admin_login_limit: number
+          admin_mfa_required: boolean
+          captcha_enabled: boolean
+          disposable_email_block: boolean
+          email_verification_required: boolean
+          id: boolean
+          login_cooldown_minutes: number
+          login_ip_limit: number
+          login_limit: number
+          login_window_minutes: number
+          registration_limit: number
+          registration_window_minutes: number
+          suspicious_detection: boolean
+          updated_at: string
+          updated_by: string | null
+          verification_request_limit: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "security_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       update_support_ticket: {
         Args: {
           _assignee: string
@@ -1963,6 +2647,19 @@ export type Database = {
           _vehicle_id: string
         }
         Returns: boolean
+      }
+      vehicle_image_visible: { Args: { _vehicle_id: string }; Returns: boolean }
+      write_security_audit: {
+        Args: {
+          _action: string
+          _actor_email: string
+          _actor_id: string
+          _details: Json
+          _entity_id: string
+          _entity_type: string
+          _ip: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
