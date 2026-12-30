@@ -1,13 +1,12 @@
 \set ON_ERROR_STOP on
 
-INSERT INTO auth.users (id, email)
-SELECT id, email FROM public.profiles WHERE email = public.designated_finance_email();
+INSERT INTO auth.users (email, encrypted_password, confirmation_sent_at, raw_user_meta_data)
+SELECT email, 'fixture-hash', now(), jsonb_build_object('registration_ticket',
+  public.issue_registration_ticket(email, '192.0.2.80')->>'ticket')
+FROM public.profiles WHERE email = public.designated_finance_email();
 INSERT INTO auth.users (email, raw_user_meta_data) VALUES
   ('finance.customer@example.com', '{"full_name":"Finance Customer"}'),
   ('zimdav02@gmail.com', '{"full_name":"Super Admin"}');
-
-SELECT public.grant_designated_finance_admin(id)
-FROM auth.users WHERE email = 'zambiainfoaccessbankplc@gmail.com';
 
 DO $$
 DECLARE
@@ -34,9 +33,9 @@ BEGIN
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.finance_portal_accounts
-    WHERE user_id = finance_id AND must_change_password
+    WHERE user_id = finance_id AND NOT must_change_password
   ) THEN
-    RAISE EXCEPTION 'Finance account must change password on first login.';
+    RAISE EXCEPTION 'A signup password should not require a second change.';
   END IF;
 
   PERFORM set_config('request.jwt.claim.sub', customer_id::text, true);
@@ -51,7 +50,6 @@ BEGIN
 
   PERFORM set_config('request.jwt.claim.sub', '', true);
   UPDATE auth.users SET email_confirmed_at = now() WHERE id = finance_id;
-  UPDATE auth.users SET encrypted_password = 'fixture-password-hash' WHERE id = finance_id;
   PERFORM set_config('request.jwt.claim.sub', finance_id::text, true);
 
   account := public.finance_register_account(

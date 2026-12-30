@@ -14,12 +14,9 @@ export async function adminClient() {
   return supabaseAdmin;
 }
 
-export function passwordSetupUrl() {
-  // Never let a submitted return URL choose where an Auth recovery session goes.
-  return new URL(
-    "/reset-password?setup=finance",
-    process.env.BKS_SITE_URL || "https://bks-website.lovable.app",
-  ).href;
+export function verificationUrl() {
+  // Keep the privileged email confirmation on the trusted BKS site.
+  return new URL("/auth", process.env.BKS_SITE_URL || "https://bks-website.lovable.app").href;
 }
 
 export function publicAuthClient() {

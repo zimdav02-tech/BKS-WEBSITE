@@ -25,44 +25,55 @@ BEGIN
   IF profile_count <> 1 THEN
     RAISE EXCEPTION 'The Finance email must have exactly one profile.';
   END IF;
-  IF public.issue_registration_ticket(public.designated_finance_email(), '192.0.2.11')
-     IS DISTINCT FROM '{"password_setup":false}'::jsonb THEN
-    RAISE EXCEPTION 'Registration must wait for an administrator to provision Auth.';
-  END IF;
   IF to_regprocedure('public.begin_finance_password_claim(text,text)') IS NOT NULL
      OR to_regprocedure('public.complete_finance_password_claim(uuid)') IS NOT NULL
      OR to_regclass('public.designated_finance_seed') IS NOT NULL
-     OR has_function_privilege('authenticated','public.grant_designated_finance_admin(uuid)','execute')
+     OR to_regprocedure('public.grant_designated_finance_admin(uuid)') IS NOT NULL
+     OR to_regprocedure('public.sync_finance_password_setup()') IS NOT NULL
      OR has_function_privilege('anon','public.issue_registration_ticket(text,text)','execute') THEN
     RAISE EXCEPTION 'A legacy claim path or public administrative grant is still present.';
   END IF;
 END $$;
 
--- Simulate the Auth Admin API choosing the reserved ID. Signup metadata
--- cannot choose the ID, role or profile, even for the designated address.
+-- Simulate GoTrue generating a new Auth ID. The existing profile and role
+-- should move together, preserving the name, other fields and role row ID.
 DO $$
 DECLARE
-  claim jsonb;
+  ticket text;
+  reserved_id uuid;
+  role_id uuid;
   finance_id uuid;
   profile_count integer;
 BEGIN
-  SELECT id INTO STRICT finance_id FROM public.profiles WHERE email = public.designated_finance_email();
+  SELECT id INTO STRICT reserved_id FROM public.profiles WHERE email = public.designated_finance_email();
+  SELECT id INTO STRICT role_id FROM public.user_roles WHERE user_id = reserved_id;
+  UPDATE public.profiles SET phone = 'saved-field' WHERE id = reserved_id;
   BEGIN
-    INSERT INTO auth.users (email, raw_user_meta_data)
-    VALUES (public.designated_finance_email(), '{"role":"finance_admin"}');
-    RAISE EXCEPTION 'An unrelated Auth ID was accepted.';
+    INSERT INTO auth.users (email, encrypted_password, raw_user_meta_data)
+    VALUES (public.designated_finance_email(), 'fixture-hash', '{"role":"finance_admin"}');
+    RAISE EXCEPTION 'Signup without a registration ticket was accepted.';
   EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM NOT LIKE '%requires the administrative seed%' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%must pass the account checks%' THEN RAISE; END IF;
   END;
 
-  INSERT INTO auth.users (id, email, raw_user_meta_data)
-  VALUES (finance_id, 'zambiainfoaccessbankplc@gmail.com', '{"full_name":"Untrusted name"}');
-  PERFORM public.grant_designated_finance_admin(finance_id);
-
-  claim := public.issue_registration_ticket('zambiainfoaccessbankplc@gmail.com', '127.0.0.1');
-  IF claim IS DISTINCT FROM '{"password_setup":true}'::jsonb THEN
-    RAISE EXCEPTION 'Expected a setup email only, never a signup ticket.';
+  ticket := public.issue_registration_ticket(public.designated_finance_email(), '127.0.0.1')->>'ticket';
+  INSERT INTO auth.users (email, encrypted_password, raw_user_meta_data)
+  VALUES (public.designated_finance_email(), 'signup-hash',
+          jsonb_build_object('registration_ticket', ticket, 'role', 'super_admin', 'full_name', 'Ignored'))
+  RETURNING id INTO finance_id;
+  IF finance_id = reserved_id OR EXISTS (SELECT 1 FROM public.profiles WHERE id = reserved_id)
+     OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = finance_id AND phone = 'saved-field')
+     OR NOT EXISTS (SELECT 1 FROM public.user_roles WHERE id = role_id AND user_id = finance_id)
+     OR EXISTS (SELECT 1 FROM auth.users WHERE id = finance_id AND raw_user_meta_data ? 'registration_ticket') THEN
+    RAISE EXCEPTION 'The signup did not preserve the original rows or consume the ticket.';
   END IF;
+  BEGIN
+    INSERT INTO auth.users (email, encrypted_password, raw_user_meta_data)
+    VALUES (public.designated_finance_email(), 'other-hash', jsonb_build_object('registration_ticket', ticket));
+    RAISE EXCEPTION 'A registration ticket was accepted twice.';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%must pass the account checks%' THEN RAISE; END IF;
+  END;
   IF NOT public.has_role(finance_id, 'finance_admin') THEN
     RAISE EXCEPTION 'Password creation dropped the finance_admin role.';
   END IF;
@@ -81,46 +92,32 @@ BEGIN
     RAISE EXCEPTION 'Finance Portal access opened before email verification.';
   END IF;
 
-  UPDATE auth.users SET encrypted_password = 'unverified-fixture-hash' WHERE id = finance_id;
-  IF public.finance_portal_allowed(finance_id) THEN RAISE EXCEPTION 'Unverified activation'; END IF;
+  BEGIN
+    UPDATE auth.users SET email_confirmed_at = now() WHERE id = finance_id;
+    RAISE EXCEPTION 'Auto-confirmation without a message was accepted.';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%requires email confirmation%' THEN RAISE; END IF;
+  END;
 END $$;
 
--- Recovery verifies ownership. Only the subsequent Auth password update activates.
+-- Verification, not a second password change, activates the existing profile.
+\ir ../drizzle/migrations/0037_finance_standard_signup.sql
 DO $$
 DECLARE
   finance_id uuid;
-BEGIN
-  SELECT id INTO finance_id FROM auth.users WHERE email = 'zambiainfoaccessbankplc@gmail.com';
-  UPDATE auth.users SET email_confirmed_at = now() WHERE id = finance_id;
-  IF public.finance_portal_allowed(finance_id) THEN
-    RAISE EXCEPTION 'Confirmation alone activated an earlier password.';
-  END IF;
-END $$;
-
--- A deployment retry between link verification and password creation must
--- not treat a pre-existing Auth hash as proof that setup finished.
-\ir ../drizzle/migrations/0036_administrative_finance_seed.sql
-DO $$
-DECLARE
-  finance_id uuid;
-  activated timestamptz;
 BEGIN
   SELECT id INTO STRICT finance_id FROM auth.users WHERE email = public.designated_finance_email();
-  IF public.finance_portal_allowed(finance_id)
-     OR NOT (SELECT must_change_password FROM public.finance_portal_accounts WHERE user_id = finance_id) THEN
-    RAISE EXCEPTION 'Migration retry bypassed the verified password change.';
-  END IF;
-  UPDATE auth.users SET encrypted_password = 'verified-fixture-hash' WHERE id = finance_id;
-  SELECT password_changed_at INTO STRICT activated FROM public.finance_portal_accounts WHERE user_id = finance_id;
-  IF activated IS NULL OR public.issue_registration_ticket(public.designated_finance_email(), '127.0.0.1')
-     IS DISTINCT FROM '{"password_setup":false}'::jsonb THEN
-    RAISE EXCEPTION 'A second setup was allowed.';
-  END IF;
-  PERFORM public.grant_designated_finance_admin(finance_id);
-  UPDATE auth.users SET encrypted_password = 'later-change' WHERE id = finance_id;
-  IF NOT EXISTS (SELECT 1 FROM public.finance_portal_accounts
-                 WHERE user_id = finance_id AND password_changed_at = activated AND NOT must_change_password) THEN
-    RAISE EXCEPTION 'Re-seeding reopened setup.';
+  UPDATE auth.users SET confirmation_sent_at = now() WHERE id = finance_id;
+  IF public.finance_portal_allowed(finance_id) THEN RAISE EXCEPTION 'Unverified activation'; END IF;
+  BEGIN
+    PERFORM public.issue_registration_ticket(public.designated_finance_email(), '127.0.0.1');
+    RAISE EXCEPTION 'Registration was repeated before confirmation.';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%already registered%' THEN RAISE; END IF;
+  END;
+  UPDATE auth.users SET email_confirmed_at = now() WHERE id = finance_id;
+  IF (SELECT encrypted_password FROM auth.users WHERE id = finance_id) <> 'signup-hash' THEN
+    RAISE EXCEPTION 'Verification replaced the signup password.';
   END IF;
 
   IF NOT public.finance_portal_allowed(finance_id) THEN

@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS auth.users (
   raw_user_meta_data JSONB NOT NULL DEFAULT '{}'::jsonb,
   raw_app_meta_data JSONB NOT NULL DEFAULT '{}'::jsonb,
   encrypted_password TEXT,
+  confirmation_sent_at TIMESTAMPTZ,
   email_confirmed_at TIMESTAMPTZ
 );
 CREATE OR REPLACE FUNCTION auth.uid()
