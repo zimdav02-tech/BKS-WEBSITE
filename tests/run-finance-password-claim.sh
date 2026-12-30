@@ -12,4 +12,5 @@ for file in supabase/migrations/*.sql; do
   sudo -u postgres psql -d bks_finance_claim -v ON_ERROR_STOP=1 -f "$file"
 done
 sudo -u postgres psql -d bks_finance_claim -v ON_ERROR_STOP=1 -f tests/finance-password-claim.sql
+sudo -u postgres psql -d bks_finance_claim -v ON_ERROR_STOP=1 -f tests/finance-verified-access.sql
 echo FINANCE_PASSWORD_CLAIM_OK

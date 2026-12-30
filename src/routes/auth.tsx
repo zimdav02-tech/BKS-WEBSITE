@@ -63,31 +63,52 @@ function AuthPage() {
   const financePortal =
     authTab === "register" ? isFinanceEmail : normalizeEmail(signInEmail) === FINANCE_EMAIL;
   const signInFlight = useRef(false);
+  const continueFlight = useRef<Promise<boolean> | null>(null);
 
   useEffect(() => {
     if (redirectTo) sessionStorage.setItem(RETURN_KEY, redirectTo);
   }, [redirectTo]);
 
-  async function continueAfterAuth() {
-    const access = await loadMyStaffAccess();
+  function continueAfterAuth() {
+    if (!continueFlight.current) {
+      continueFlight.current = settleSignedInAccess().finally(() => {
+        continueFlight.current = null;
+      });
+    }
+    return continueFlight.current;
+  }
+
+  async function settleSignedInAccess() {
+    let access = await loadMyStaffAccess();
+    for (let attempt = 0; access.financeAccessPending && attempt < 4; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
+      access = await loadMyStaffAccess();
+    }
     const next = safeReturnPath(sessionStorage.getItem(RETURN_KEY));
     sessionStorage.removeItem(RETURN_KEY);
+    if (access.financeAccessPending) {
+      toast.error("Finance access could not be confirmed", {
+        description: "Your session is still loading. Try signing in again.",
+      });
+      return false;
+    }
     if (access.financeAccessDenied) {
       await supabase.auth.signOut();
       toast.error("Finance access is unavailable", {
         description: "Verify your email or contact the administrator.",
       });
-      return;
+      return false;
     }
     if (access.isFinanceAdmin && !access.isSuperAdmin) {
       navigate({ to: "/finance" });
-      return;
+      return true;
     }
     if (next && !access.isStaff) {
       window.location.assign(next);
-      return;
+      return true;
     }
     navigate({ to: destinationForAccess(access) });
+    return true;
   }
 
   useEffect(() => {
@@ -96,13 +117,25 @@ function AuthPage() {
     if (callbackError) {
       toast.error("Email link could not be completed", { description: callbackError });
     }
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active || !session) return;
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") {
+        void continueAfterAuth();
+      }
+    });
     (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session || !active) return;
-      await continueAfterAuth();
+      for (let attempt = 0; attempt < 8 && active; attempt += 1) {
+        const { data } = await supabase.auth.getSession();
+        if (data.session) {
+          await continueAfterAuth();
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+      }
     })();
     return () => {
       active = false;
+      subscription.subscription.unsubscribe();
     };
     // The stored return path is read once when a session is already present.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,10 +196,9 @@ function AuthPage() {
       toast.error("Could not sign in", { description: "Invalid login credentials" });
       return;
     }
-    toast.success("Welcome back");
     signInFlight.current = false;
     setLoading(false);
-    await continueAfterAuth();
+    if (await continueAfterAuth()) toast.success("Welcome back");
   }
 
   async function handleSignUp(e: React.FormEvent<HTMLFormElement>): Promise<void> {
