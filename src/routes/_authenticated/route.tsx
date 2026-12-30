@@ -5,8 +5,12 @@ import { safeReturnPath } from "@/lib/customer-booking";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
+    let data = (await supabase.auth.getUser()).data;
+    for (let attempt = 0; !data.user && attempt < 6; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 120 * (attempt + 1)));
+      data = (await supabase.auth.getUser()).data;
+    }
+    if (!data.user) {
       const next = safeReturnPath(`${location.pathname}${location.searchStr}`);
       throw redirect({ to: "/auth", search: next ? { redirect: next } : {} });
     }

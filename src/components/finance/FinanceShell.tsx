@@ -64,7 +64,7 @@ function FinanceNav({ onNavigate }: { onNavigate?: () => void }) {
 export function FinanceShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { loading, roles, isFinanceAdmin } = useMyRoles();
+  const { loading, roles, isFinanceAdmin, financeAccessPending } = useMyRoles();
   const state = useFinanceState();
   const live = useFinanceRealtime();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -79,11 +79,11 @@ export function FinanceShell() {
   }, [navigate, queryClient]);
 
   useEffect(() => {
-    if (!loading && !allowed) {
+    if (!loading && !financeAccessPending && !allowed) {
       toast.error("Finance Portal access required");
       navigate({ to: "/portal", replace: true });
     }
-  }, [allowed, loading, navigate]);
+  }, [allowed, financeAccessPending, loading, navigate]);
 
   useEffect(() => {
     if (state.data?.must_change_password && pathname !== "/finance/profile") {
@@ -99,7 +99,7 @@ export function FinanceShell() {
     [pathname],
   );
 
-  if (loading || !allowed || !isFinanceAdmin) {
+  if (loading || financeAccessPending || !allowed || !isFinanceAdmin) {
     return (
       <div className="grid min-h-screen place-items-center bg-muted/40">
         <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />

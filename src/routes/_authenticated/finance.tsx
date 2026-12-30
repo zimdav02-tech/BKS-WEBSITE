@@ -6,8 +6,12 @@ import { canAccessFinancePortal } from "@/lib/access";
 export const Route = createFileRoute("/_authenticated/finance")({
   ssr: false,
   beforeLoad: async () => {
-    const access = await loadMyStaffAccess();
-    if (access.financeAccessDenied) throw redirect({ to: "/auth" });
+    let access = await loadMyStaffAccess();
+    for (let attempt = 0; access.financeAccessPending && attempt < 4; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
+      access = await loadMyStaffAccess();
+    }
+    if (access.financeAccessPending || access.financeAccessDenied) throw redirect({ to: "/auth" });
     if (!canAccessFinancePortal(access.roles)) {
       throw redirect({ to: access.isStaff ? "/admin" : "/portal" });
     }

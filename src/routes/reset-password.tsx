@@ -111,7 +111,18 @@ function ResetPasswordPage() {
       toast.error("Password could not be updated", { description: error.message });
       return;
     }
-    const access = await loadMyStaffAccess();
+    let access = await loadMyStaffAccess();
+    for (let attempt = 0; access.financeAccessPending && attempt < 4; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
+      access = await loadMyStaffAccess();
+    }
+    if (access.financeAccessPending) {
+      toast.error("Finance access could not be confirmed", {
+        description: "Your session is still loading. Try signing in again.",
+      });
+      navigate({ to: "/auth", replace: true });
+      return;
+    }
     if (access.financeAccessDenied) {
       await supabase.auth.signOut();
       toast.error("Finance access is unavailable. Contact the administrator.");

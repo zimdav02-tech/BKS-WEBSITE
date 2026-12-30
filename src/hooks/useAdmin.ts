@@ -23,9 +23,37 @@ export type StaffAccess = {
   isSuperAdmin: boolean;
   isFinanceAdmin: boolean;
   financeAccessDenied: boolean;
+  financeAccessPending: boolean;
   employmentStatus: EmploymentStatus | null;
   department: string | null;
 };
+
+const emptyAccess = (): StaffAccess => ({
+  roles: [],
+  isStaff: false,
+  isSuperAdmin: false,
+  isFinanceAdmin: false,
+  financeAccessDenied: false,
+  financeAccessPending: false,
+  employmentStatus: null,
+  department: null,
+});
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function signedInUser() {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const { data, error } = await supabase.auth.getUser();
+    if (data.user) return data.user;
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session && !error && attempt > 1) return null;
+    await wait(120 * (attempt + 1));
+  }
+  const { data } = await supabase.auth.getUser();
+  return data.user ?? null;
+}
 
 export function destinationForAccess(access: StaffAccess): "/admin" | "/portal" | "/finance" {
   if (access.isFinanceAdmin && !access.isSuperAdmin) return "/finance";
@@ -38,55 +66,76 @@ export function destinationForAccess(access: StaffAccess): "/admin" | "/portal" 
  * every other account.
  */
 export async function loadMyStaffAccess(): Promise<StaffAccess> {
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) {
-    return {
-      roles: [],
-      isStaff: false,
-      isSuperAdmin: false,
-      isFinanceAdmin: false,
-      financeAccessDenied: false,
-      employmentStatus: null,
-      department: null,
-    };
+  let user = await signedInUser();
+  if (!user) return emptyAccess();
+  if (user.email?.toLowerCase() === FINANCE_EMAIL && !user.email_confirmed_at) {
+    for (let attempt = 0; attempt < 4 && !user.email_confirmed_at; attempt += 1) {
+      await wait(150 * (attempt + 1));
+      const { data } = await supabase.auth.getUser();
+      if (data.user) user = data.user;
+    }
   }
 
   const { error: claimError } = await supabase.rpc("ensure_designated_super_admin");
   if (claimError) {
     console.warn("ensure_designated_super_admin:", claimError.message);
   }
-  const { data, error } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", auth.user.id);
-  if (error) {
-    console.error("user_roles:", error.message);
+
+  let roles: AppRole[] = [];
+  let rolesReady = false;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+    if (!error) {
+      roles = (data ?? []).map((row) => row.role as AppRole);
+      rolesReady = true;
+      if (roles.length > 0 || attempt === 4) break;
+    }
+    await wait(150 * (attempt + 1));
   }
 
-  const roles = (data ?? []).map((row) => row.role as AppRole);
-  // Never grant a role on login. Use the same activation check as Finance RPCs.
+  // Never grant a role on login. Finance access uses the Auth user id and the
+  // provider's email confirmation, not a cached profile flag.
   const superAdmin = roles.includes("super_admin");
   const finance = isFinancePortalOnly(roles);
-  const allowed = finance
-    ? (await supabase.rpc("finance_portal_allowed", { _user_id: auth.user.id })).data === true
-    : false;
-  const designated = auth.user.email?.toLowerCase() === FINANCE_EMAIL;
+  const designated = user.email?.toLowerCase() === FINANCE_EMAIL;
+  const verified = Boolean(user.email_confirmed_at);
+  let allowed = false;
+  let accessReady = !finance;
+  if (finance) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const result = await supabase.rpc("finance_portal_allowed", { _user_id: user.id });
+      if (!result.error) {
+        accessReady = true;
+        allowed = result.data === true;
+        if (allowed || attempt === 4) break;
+      }
+      await wait(150 * (attempt + 1));
+    }
+  }
+
   const employment = await supabase
     .from("employee_profiles")
     .select("employment_status, department")
-    .eq("user_id", auth.user.id)
+    .eq("user_id", user.id)
     .maybeSingle();
   const employmentMissing =
     !!employment.error && /employee_profiles|schema cache|PGRST/i.test(employment.error.message);
   const employmentStatus = employmentMissing
     ? null
     : ((employment.data?.employment_status as EmploymentStatus | undefined) ?? null);
+  const financeCandidate = !superAdmin && (designated || finance);
+  const financeAccessPending = financeCandidate && (!rolesReady || (finance && !accessReady));
+  const financeAccessDenied =
+    financeCandidate &&
+    !financeAccessPending &&
+    (!verified || (rolesReady && !finance) || (accessReady && !allowed));
   return {
     roles,
     isStaff: canAccessConsole(roles, employmentStatus),
     isSuperAdmin: superAdmin,
     isFinanceAdmin: superAdmin || allowed,
-    financeAccessDenied: !superAdmin && (designated || finance) && !allowed,
+    financeAccessDenied,
+    financeAccessPending,
     employmentStatus,
     department: employmentMissing ? null : (employment.data?.department ?? null),
   };
@@ -98,7 +147,11 @@ export function useMyRoles() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const next = await loadMyStaffAccess();
+      let next = await loadMyStaffAccess();
+      for (let attempt = 0; next.financeAccessPending && attempt < 4 && active; attempt += 1) {
+        await wait(200 * (attempt + 1));
+        next = await loadMyStaffAccess();
+      }
       if (active) setAccess(next);
     })();
     return () => {
@@ -111,6 +164,7 @@ export function useMyRoles() {
     loading: access === null,
     isSuperAdmin: !!access?.isSuperAdmin,
     isFinanceAdmin: !!access?.isFinanceAdmin,
+    financeAccessPending: !!access?.financeAccessPending,
     isStaff: !!access?.isStaff,
     employmentStatus: access?.employmentStatus ?? null,
     department: access?.department ?? null,
