@@ -19,6 +19,9 @@ for file in drizzle/migrations/*.sql; do
   esac
   sudo -u postgres psql -d bks_login_limit -v ON_ERROR_STOP=1 -f "$file"
 done
+# Managed Supabase installs pgcrypto in extensions, not public.
+sudo -u postgres psql -d bks_login_limit -v ON_ERROR_STOP=1 \
+  -c 'CREATE SCHEMA IF NOT EXISTS extensions; ALTER EXTENSION pgcrypto SET SCHEMA extensions;'
 sudo -u postgres psql -d bks_login_limit -v ON_ERROR_STOP=1 -f tests/security-hardening.sql
 sudo -u postgres psql -d bks_login_limit -v ON_ERROR_STOP=1 -f tests/login-rate-limit.sql
 echo "login rate limit sql passed"

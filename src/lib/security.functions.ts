@@ -132,6 +132,9 @@ export const signInWithProtection = createServerFn({ method: "POST" })
     try {
       admin = await server.adminClient();
     } catch {
+      if (email === FINANCE_EMAIL) {
+        return { ok: false as const, message: "Sign-in checks are unavailable. Try again later." };
+      }
       const grant = await server.passwordGrant(email, data.password);
       const confirmedMissing =
         grant.payload.error_code === "email_not_confirmed" ||
@@ -162,13 +165,17 @@ export const signInWithProtection = createServerFn({ method: "POST" })
         _ip: ip,
       } as never,
     );
-    // A missing or failed login check is not a lockout. Only an explicit
-    // cooldown from genuine unsuccessful passwords may block the attempt.
-    if (!allowed.error && (allowed.data as { allowed?: boolean } | null)?.allowed === false) {
+    // Finance must pass the server check. Keep the existing fallback for
+    // ordinary sign-ins when the rate-limit service is unavailable.
+    const loginAllowed = (allowed.data as { allowed?: boolean } | null)?.allowed;
+    if (!allowed.error && loginAllowed === false) {
       return {
         ok: false as const,
         message: "Too many sign-in attempts. Try again later.",
       };
+    }
+    if (email === FINANCE_EMAIL && (allowed.error || loginAllowed !== true)) {
+      return { ok: false as const, message: "Sign-in checks are unavailable. Try again later." };
     }
 
     const staff = await admin.rpc("lookup_staff_email" as never, { _email: email } as never);

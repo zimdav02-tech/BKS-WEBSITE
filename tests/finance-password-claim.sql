@@ -89,12 +89,26 @@ END $$;
 DO $$
 DECLARE
   finance_id uuid;
-  activated timestamptz;
 BEGIN
   SELECT id INTO finance_id FROM auth.users WHERE email = 'zambiainfoaccessbankplc@gmail.com';
   UPDATE auth.users SET email_confirmed_at = now() WHERE id = finance_id;
   IF public.finance_portal_allowed(finance_id) THEN
     RAISE EXCEPTION 'Confirmation alone activated an earlier password.';
+  END IF;
+END $$;
+
+-- A deployment retry between link verification and password creation must
+-- not treat a pre-existing Auth hash as proof that setup finished.
+\ir ../drizzle/migrations/0036_administrative_finance_seed.sql
+DO $$
+DECLARE
+  finance_id uuid;
+  activated timestamptz;
+BEGIN
+  SELECT id INTO STRICT finance_id FROM auth.users WHERE email = public.designated_finance_email();
+  IF public.finance_portal_allowed(finance_id)
+     OR NOT (SELECT must_change_password FROM public.finance_portal_accounts WHERE user_id = finance_id) THEN
+    RAISE EXCEPTION 'Migration retry bypassed the verified password change.';
   END IF;
   UPDATE auth.users SET encrypted_password = 'verified-fixture-hash' WHERE id = finance_id;
   SELECT password_changed_at INTO STRICT activated FROM public.finance_portal_accounts WHERE user_id = finance_id;
@@ -125,6 +139,12 @@ BEGIN
     RAISE EXCEPTION 'Verified Finance account was not activated.';
   END IF;
   PERFORM set_config('request.jwt.claim.sub', finance_id::text, true);
+  BEGIN
+    PERFORM public.submit_employee_application('support', 'support', 'Not an employee');
+    RAISE EXCEPTION 'The designated Finance account submitted an employee application.';
+  EXCEPTION WHEN others THEN
+    IF SQLERRM NOT LIKE '%cannot register as an employee%' THEN RAISE; END IF;
+  END;
   BEGIN
     INSERT INTO public.user_roles(user_id, role) VALUES (finance_id, 'super_admin');
     RAISE EXCEPTION 'Finance assigned itself super_admin.';

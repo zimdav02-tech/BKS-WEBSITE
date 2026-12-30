@@ -78,8 +78,13 @@ BEGIN
                 OR (id = reserved_id AND lower(email) IS DISTINCT FROM address)) THEN
     RAISE EXCEPTION 'Finance profile and Auth IDs disagree; reconcile before seeding.';
   END IF;
-  SELECT email_confirmed_at IS NULL OR NULLIF(encrypted_password, '') IS NULL
-    INTO needs_password FROM auth.users WHERE id = reserved_id;
+  -- GoTrue can generate a random hash for a passwordless Admin creation.
+  -- Reapplying after verification must not mistake that hash for user setup.
+  SELECT u.email_confirmed_at IS NULL OR NULLIF(u.encrypted_password, '') IS NULL
+         OR COALESCE(a.must_change_password, false)
+    INTO needs_password FROM auth.users u
+    LEFT JOIN public.finance_portal_accounts a ON a.user_id = u.id
+    WHERE u.id = reserved_id;
   IF FOUND THEN
     PERFORM public.grant_designated_finance_admin(reserved_id);
     UPDATE public.finance_portal_accounts
@@ -178,8 +183,10 @@ $$;
 CREATE OR REPLACE FUNCTION public.guard_employee_profile()
 RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
-  IF TG_OP = 'INSERT' AND public.has_role(NEW.user_id, 'finance_admin') THEN
-    RAISE EXCEPTION 'Finance administrators cannot register as employees.';
+  IF TG_OP = 'INSERT' AND public.has_role(NEW.user_id, 'finance_admin')
+     AND EXISTS (SELECT 1 FROM public.profiles
+                 WHERE id = NEW.user_id AND lower(email) = public.designated_finance_email()) THEN
+    RAISE EXCEPTION 'The designated Finance account cannot register as an employee.';
   END IF;
   IF TG_OP = 'INSERT' OR auth.uid() IS NULL
      OR public.role_is_active(auth.uid(), ARRAY['super_admin', 'admin']::public.app_role[]) THEN
@@ -283,7 +290,7 @@ CREATE OR REPLACE FUNCTION public.issue_registration_ticket(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   settings public.security_settings;

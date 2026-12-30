@@ -781,15 +781,13 @@ export function FinanceProfilePage() {
       <AdminPageHeading
         eyebrow="Security"
         title="Profile and security settings"
-        description="The Finance account uses the existing BKS sign-in. The first login requires a new password."
+        description="Use your BKS sign-in to access the Finance Portal. You can change your password here."
       />
       <AdminPanel>
         {state.data?.must_change_password ? (
           <p className="text-sm">Change the initial password to continue.</p>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            The initial password has already been changed.
-          </p>
+          <p className="text-sm text-muted-foreground">Password setup is complete.</p>
         )}
         <form
           className="mt-4 grid max-w-md gap-3"
