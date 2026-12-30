@@ -2689,6 +2689,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      grant_designated_finance_admin: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
       grant_designated_super_admin: {
         Args: { _user_id: string }
         Returns: undefined
