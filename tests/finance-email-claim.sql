@@ -8,6 +8,9 @@ VALUES
   ('zambianinfoaccessbankplc@gmail.com', '{"full_name":"Earlier spelling"}', now()),
   ('finance.other@example.com', '{"full_name":"Other Customer"}', now());
 
+UPDATE auth.users SET encrypted_password = 'existing-fixture-hash'
+WHERE email = 'zambiainfoaccessbankplc@gmail.com';
+
 DO $$
 DECLARE
   finance_id uuid;

@@ -10,88 +10,6 @@ import { FINANCE_EMAIL } from "@/lib/finance";
 
 type AuthMessage = { ok: boolean; message: string };
 
-async function claimFinancePassword(
-  admin: Awaited<ReturnType<typeof import("@/lib/security.server").adminClient>>,
-  server: typeof import("@/lib/security.server"),
-  input: { email: string; name: string; password: string; redirectTo: string; ip: string },
-): Promise<AuthMessage & { email?: string }> {
-  const started = await admin.rpc(
-    "begin_finance_password_claim" as never,
-    {
-      _email: input.email,
-      _ip: input.ip,
-    } as never,
-  );
-  if (started.error) {
-    return { ok: false, message: started.error.message };
-  }
-
-  const claim = started.data as { profile_id?: string; auth_user_id?: string | null } | null;
-  const profileId = claim?.profile_id;
-  if (!profileId) {
-    return { ok: false, message: "The Finance account is not ready for password creation." };
-  }
-
-  let authUserId = claim.auth_user_id ?? null;
-  if (!authUserId) {
-    const existing = await server.readAuthUser(profileId);
-    authUserId = existing?.id ?? null;
-  }
-
-  if (authUserId) {
-    const current = await server.readAuthUser(authUserId);
-    if (current?.confirmed) {
-      return {
-        ok: false,
-        message: "This Finance account is already registered. Sign in with your password.",
-      };
-    }
-    const saved = await server.updateAuthUserPassword(authUserId, input.password);
-    if (!saved.ok) return { ok: false, message: saved.message };
-  } else {
-    const created = await server.createAuthUser({
-      id: profileId,
-      email: input.email,
-      password: input.password,
-      fullName: input.name,
-    });
-    if (!created.ok) {
-      const already = created.message.toLowerCase().includes("already");
-      return {
-        ok: false,
-        message: already
-          ? "This Finance account is already registered. Sign in with your password."
-          : created.message,
-      };
-    }
-    authUserId = profileId;
-  }
-
-  const completed = await admin.rpc(
-    "complete_finance_password_claim" as never,
-    {
-      _user_id: authUserId,
-    } as never,
-  );
-  if (completed.error) {
-    return { ok: false, message: completed.error.message };
-  }
-
-  const auth = server.publicAuthClient();
-  await auth.auth.resend({
-    type: "signup",
-    email: input.email,
-    options: { emailRedirectTo: input.redirectTo },
-  });
-
-  return {
-    ok: true,
-    email: input.email,
-    message:
-      "Account created successfully! Please check your email and verify your email address before signing in.",
-  };
-}
-
 export const registerCustomer = createServerFn({ method: "POST" })
   .validator(
     (input: { name: string; email: string; password: string; redirectTo: string }) => input,
@@ -101,9 +19,9 @@ export const registerCustomer = createServerFn({ method: "POST" })
     const email = sanitizeEmail(data.email);
     const name = sanitizeName(data.name);
     const ip = server.requestIp();
-    if (!name) return { ok: false, message: "Enter your full name." };
+    if (!name && email !== FINANCE_EMAIL) return { ok: false, message: "Enter your full name." };
     if (!emailLooksValid(email)) return { ok: false, message: "Enter a valid email address." };
-    if (!passwordLooksValid(data.password)) {
+    if (email !== FINANCE_EMAIL && !passwordLooksValid(data.password)) {
       return { ok: false, message: "Use a password between 8 and 72 characters." };
     }
 
@@ -114,23 +32,7 @@ export const registerCustomer = createServerFn({ method: "POST" })
       return { ok: false, message: "Registration checks are not configured on the server." };
     }
 
-    if (email === FINANCE_EMAIL) {
-      return claimFinancePassword(admin, server, {
-        email,
-        name,
-        password: data.password,
-        redirectTo: data.redirectTo,
-        ip,
-      });
-    }
-
-    const ticket = await admin.rpc(
-      "issue_registration_ticket" as never,
-      {
-        _email: email,
-        _ip: ip,
-      } as never,
-    );
+    const ticket = await admin.rpc("issue_registration_ticket", { _email: email, _ip: ip });
     if (ticket.error) {
       const reason = ticket.error.message;
       const eventType = reason.toLowerCase().includes("permanent email")
@@ -150,7 +52,34 @@ export const registerCustomer = createServerFn({ method: "POST" })
       return { ok: false, message: reason };
     }
 
-    const issued = ticket.data as { ticket?: string } | null;
+    const issued = ticket.data as { ticket?: string; password_setup?: boolean } | null;
+    if (email === FINANCE_EMAIL) {
+      if (issued?.password_setup !== true) {
+        return {
+          ok: false,
+          message:
+            "Password setup is unavailable. If already activated, sign in or use Forgot password.",
+        };
+      }
+      const gate = await admin.rpc("note_auth_message_request", {
+        _kind: "recovery",
+        _email: email,
+        _ip: ip,
+      });
+      if (gate.error || (gate.data as { allowed?: boolean } | null)?.allowed !== true) {
+        return { ok: false, message: "Too many email requests. Try again later." };
+      }
+      // Register never receives authority to write this account's password.
+      const { error } = await server.publicAuthClient().auth.resetPasswordForEmail(email, {
+        redirectTo: server.passwordSetupUrl(),
+      });
+      if (error) return { ok: false, message: "Could not send the setup link. Try again later." };
+      return {
+        ok: true,
+        email,
+        message: "Check your email to verify your address and create your password.",
+      };
+    }
     if (!issued?.ticket) return { ok: false, message: "Registration could not be started." };
 
     const auth = server.publicAuthClient();
@@ -186,24 +115,10 @@ export const signInWithProtection = createServerFn({ method: "POST" })
       return { ok: false as const, message: "Invalid login credentials" };
     }
 
-    // The seeded Super Admin keeps the original password sign-in.
-    // Finance sign-in still requires a verified email before portal access.
-    // Customer and employee sign-in still use the rate-limit checks below.
-    if (email === "zimdav02@gmail.com" || email === FINANCE_EMAIL) {
+    // Keep Super Admin's original sign-in; Finance uses the staff rate limits.
+    if (email === "zimdav02@gmail.com") {
       const grant = await server.passwordGrant(email, data.password);
-      const confirmedMissing =
-        grant.payload.error_code === "email_not_confirmed" ||
-        (grant.payload.msg ?? grant.payload.error_description ?? "")
-          .toLowerCase()
-          .includes("email not confirmed");
       if (!grant.ok || !grant.payload.access_token || !grant.payload.refresh_token) {
-        if (email === FINANCE_EMAIL && confirmedMissing) {
-          return {
-            ok: false as const,
-            message:
-              "Your email address has not yet been verified. Please check your inbox and confirm your email before signing in.",
-          };
-        }
         return { ok: false as const, message: "Invalid login credentials" };
       }
       return {
@@ -272,7 +187,7 @@ export const signInWithProtection = createServerFn({ method: "POST" })
             _email: email,
             _ip: ip,
             _success: false,
-            _staff: staff.data === true,
+            _staff: email === FINANCE_EMAIL || staff.data === true,
           } as never,
         );
       }
@@ -293,7 +208,7 @@ export const signInWithProtection = createServerFn({ method: "POST" })
           _email: email,
           _ip: ip,
           _success: true,
-          _staff: staff.data === true,
+          _staff: email === FINANCE_EMAIL || staff.data === true,
         } as never,
       );
     }

@@ -5,7 +5,6 @@ DECLARE
   finance_id uuid;
   previous_id uuid;
   other_id uuid;
-  claimed boolean;
 BEGIN
   SELECT id INTO finance_id FROM auth.users WHERE email = 'zambiainfoaccessbankplc@gmail.com';
   SELECT id INTO previous_id FROM auth.users WHERE email = 'zambianinfoaccessbankplc@gmail.com';
@@ -30,26 +29,15 @@ BEGIN
     RAISE EXCEPTION 'Ordinary customers must keep the customer role.';
   END IF;
 
-  PERFORM set_config('request.jwt.claim.sub', other_id::text, true);
-  claimed := public.ensure_designated_finance_admin();
-  IF claimed THEN
-    RAISE EXCEPTION 'A customer must not claim the Finance Portal role.';
-  END IF;
-  IF public.has_role(other_id, 'finance_admin') THEN
+  IF public.finance_portal_allowed(other_id) OR public.has_role(other_id, 'finance_admin') THEN
     RAISE EXCEPTION 'A customer received finance_admin.';
   END IF;
 
-  PERFORM set_config('request.jwt.claim.sub', finance_id::text, true);
-  claimed := public.ensure_designated_finance_admin();
-  IF NOT claimed THEN
-    RAISE EXCEPTION 'The designated Finance account could not claim finance_admin on sign-in.';
-  END IF;
-  claimed := public.ensure_designated_finance_admin();
-  IF NOT claimed THEN
-    RAISE EXCEPTION 'A later Finance sign-in could not repeat the finance_admin claim.';
-  END IF;
-  IF NOT public.has_role(finance_id, 'finance_admin') THEN
-    RAISE EXCEPTION 'Sign-in claim did not leave finance_admin in place.';
+  IF NOT public.finance_portal_allowed(finance_id)
+     OR (SELECT encrypted_password FROM auth.users WHERE id = finance_id) <> 'existing-fixture-hash'
+     OR public.issue_registration_ticket(public.designated_finance_email(), '192.0.2.50')
+        IS DISTINCT FROM '{"password_setup":false}'::jsonb THEN
+    RAISE EXCEPTION 'Existing confirmed accounts must keep their password and cannot register again.';
   END IF;
 
   PERFORM set_config('request.jwt.claim.sub', finance_id::text, true);

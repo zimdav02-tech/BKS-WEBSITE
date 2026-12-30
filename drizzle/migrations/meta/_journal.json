@@ -253,6 +253,13 @@
       "when": 1798552800035,
       "tag": "0035_finance_password_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798628388586,
+      "tag": "0036_administrative_finance_seed",
+      "breakpoints": true
     }
   ]
 }

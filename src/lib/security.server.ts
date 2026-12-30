@@ -9,7 +9,17 @@ export function requestIp(): string {
 
 export async function adminClient() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // The generated client is lazy. Surface missing server configuration here.
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Registration is not configured.");
   return supabaseAdmin;
+}
+
+export function passwordSetupUrl() {
+  // Never let a submitted return URL choose where an Auth recovery session goes.
+  return new URL(
+    "/reset-password?setup=finance",
+    process.env.BKS_SITE_URL || "https://bks-website.lovable.app",
+  ).href;
 }
 
 export function publicAuthClient() {
@@ -84,60 +94,6 @@ export async function findAuthUserId(userId: string, email: string): Promise<str
     if (users.length < 200) break;
   }
   return null;
-}
-
-export async function readAuthUser(
-  userId: string,
-): Promise<{ id: string; email: string; confirmed: boolean } | null> {
-  const found = await authAdminRequest(`/auth/v1/admin/users/${userId}`, { method: "GET" });
-  if (!found.ok || typeof found.payload.id !== "string") return null;
-  return {
-    id: found.payload.id,
-    email: typeof found.payload.email === "string" ? found.payload.email : "",
-    confirmed: typeof found.payload.email_confirmed_at === "string",
-  };
-}
-
-export async function createAuthUser(input: {
-  id: string;
-  email: string;
-  password: string;
-  fullName: string;
-}): Promise<{ ok: boolean; message: string }> {
-  const created = await authAdminRequest("/auth/v1/admin/users", {
-    method: "POST",
-    body: JSON.stringify({
-      id: input.id,
-      email: input.email,
-      password: input.password,
-      email_confirm: false,
-      user_metadata: { full_name: input.fullName },
-    }),
-  });
-  if (created.ok) return { ok: true, message: "Sign-in record created." };
-  const message =
-    (typeof created.payload.msg === "string" && created.payload.msg) ||
-    (typeof created.payload.message === "string" && created.payload.message) ||
-    (typeof created.payload.error_description === "string" && created.payload.error_description) ||
-    "The sign-in record could not be created.";
-  return { ok: false, message };
-}
-
-export async function updateAuthUserPassword(
-  userId: string,
-  password: string,
-): Promise<{ ok: boolean; message: string }> {
-  const updated = await authAdminRequest(`/auth/v1/admin/users/${userId}`, {
-    method: "PUT",
-    body: JSON.stringify({ password, email_confirm: false }),
-  });
-  if (updated.ok) return { ok: true, message: "Password saved." };
-  const message =
-    (typeof updated.payload.msg === "string" && updated.payload.msg) ||
-    (typeof updated.payload.message === "string" && updated.payload.message) ||
-    (typeof updated.payload.error_description === "string" && updated.payload.error_description) ||
-    "The password could not be saved.";
-  return { ok: false, message };
 }
 
 export async function deleteAuthUser(userId: string): Promise<{ ok: boolean; message: string }> {
