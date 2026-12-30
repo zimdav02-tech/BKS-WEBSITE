@@ -34,11 +34,15 @@ BEGIN
   END IF;
 
   IF NOT public.finance_portal_allowed(finance_id)
-     OR (SELECT encrypted_password FROM auth.users WHERE id = finance_id) <> 'existing-fixture-hash'
-     OR public.issue_registration_ticket(public.designated_finance_email(), '192.0.2.50')
-        IS DISTINCT FROM '{"password_setup":false}'::jsonb THEN
+     OR (SELECT encrypted_password FROM auth.users WHERE id = finance_id) <> 'existing-fixture-hash' THEN
     RAISE EXCEPTION 'Existing confirmed accounts must keep their password and cannot register again.';
   END IF;
+  BEGIN
+    PERFORM public.issue_registration_ticket(public.designated_finance_email(), '192.0.2.50');
+    RAISE EXCEPTION 'A confirmed Finance account received another registration ticket.';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%already registered%' THEN RAISE; END IF;
+  END;
 
   PERFORM set_config('request.jwt.claim.sub', finance_id::text, true);
   BEGIN

@@ -58,8 +58,10 @@ function AuthPage() {
   const [pendingEmail, setPendingEmail] = useState("");
   const [signInEmail, setSignInEmail] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
-  const financeSetup = normalizeEmail(registerEmail) === FINANCE_EMAIL;
+  const isFinanceEmail = normalizeEmail(registerEmail) === FINANCE_EMAIL;
   const [authTab, setAuthTab] = useState("signin");
+  const financePortal =
+    authTab === "register" ? isFinanceEmail : normalizeEmail(signInEmail) === FINANCE_EMAIL;
   const signInFlight = useRef(false);
 
   useEffect(() => {
@@ -73,7 +75,7 @@ function AuthPage() {
     if (access.financeAccessDenied) {
       await supabase.auth.signOut();
       toast.error("Finance access is unavailable", {
-        description: "Finish password setup from Register or contact the administrator.",
+        description: "Verify your email or contact the administrator.",
       });
       return;
     }
@@ -172,6 +174,10 @@ function AuthPage() {
     const form = new FormData(e.currentTarget);
     const email = normalizeEmail(String(form.get("email") ?? ""));
     const password = String(form.get("password") ?? "");
+    if (email === FINANCE_EMAIL && password !== form.get("confirm")) {
+      toast.error("Passwords do not match");
+      return;
+    }
     setLoading(true);
     const created = await registerCustomer({
       data: {
@@ -183,16 +189,9 @@ function AuthPage() {
     });
     if (!created.ok) {
       setLoading(false);
-      toast.error(financeSetup ? "Could not start password setup" : "Could not create account", {
+      toast.error("Could not create account", {
         description: created.message,
       });
-      return;
-    }
-    if (email === FINANCE_EMAIL) {
-      setLoading(false);
-      setSignInEmail(email);
-      setAuthTab("signin");
-      toast.success("Password setup link sent", { description: created.message, duration: 12000 });
       return;
     }
 
@@ -284,11 +283,13 @@ function AuthPage() {
             ← Back to site
           </Link>
           <h2 className="mt-6 font-display text-3xl font-bold">
-            {authTab === "register" && financeSetup ? "Finance portal" : "Customer portal"}
+            {financePortal ? "Finance portal" : "Customer portal"}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            {authTab === "register" && financeSetup
-              ? "Set up your existing BKS Finance account."
+            {financePortal
+              ? authTab === "register"
+                ? "Create your password, then verify your email before signing in."
+                : "Sign in to access the Finance Portal."
               : "Sign in to manage your bookings, or create a new account."}
           </p>
 
@@ -395,7 +396,7 @@ function AuthPage() {
 
             <TabsContent value="register">
               <form className="mt-6 grid gap-4" onSubmit={handleSignUp}>
-                {!financeSetup && (
+                {!isFinanceEmail && (
                   <div className="grid gap-2">
                     <Label htmlFor="su-name">Full name</Label>
                     <Input id="su-name" name="name" required autoComplete="name" />
@@ -413,48 +414,45 @@ function AuthPage() {
                     onChange={(event) => setRegisterEmail(event.target.value)}
                   />
                 </div>
-                {financeSetup ? (
-                  <p
-                    className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground"
-                    role="status"
-                  >
-                    We’ll email you a one-time link. Open it to verify your address and create your
-                    password.
-                  </p>
-                ) : (
+                <div className="grid gap-2">
+                  <Label htmlFor="su-password">Password</Label>
+                  <div className="relative">
+                    <Input
+                      id="su-password"
+                      name="password"
+                      type={showSignUpPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      className="pr-10"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0"
+                      onClick={() => setShowSignUpPassword((value) => !value)}
+                      aria-label={showSignUpPassword ? "Hide password" : "Show password"}
+                    >
+                      {showSignUpPassword ? <EyeOff /> : <Eye />}
+                    </Button>
+                  </div>
+                </div>
+                {isFinanceEmail && (
                   <div className="grid gap-2">
-                    <Label htmlFor="su-password">Password</Label>
-                    <div className="relative">
-                      <Input
-                        id="su-password"
-                        name="password"
-                        type={showSignUpPassword ? "text" : "password"}
-                        required
-                        minLength={8}
-                        autoComplete="new-password"
-                        className="pr-10"
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="absolute right-0 top-0"
-                        onClick={() => setShowSignUpPassword((value) => !value)}
-                        aria-label={showSignUpPassword ? "Hide password" : "Show password"}
-                      >
-                        {showSignUpPassword ? <EyeOff /> : <Eye />}
-                      </Button>
-                    </div>
+                    <Label htmlFor="su-confirm">Confirm password</Label>
+                    <Input
+                      id="su-confirm"
+                      name="confirm"
+                      type={showSignUpPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                    />
                   </div>
                 )}
                 <Button type="submit" variant="gold" size="lg" disabled={loading}>
-                  {financeSetup
-                    ? loading
-                      ? "Sending…"
-                      : "Send password setup link"
-                    : loading
-                      ? "Creating account…"
-                      : "Create account"}
+                  {loading ? "Creating account…" : "Create account"}
                 </Button>
               </form>
             </TabsContent>

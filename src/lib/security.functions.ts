@@ -17,11 +17,11 @@ export const registerCustomer = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<AuthMessage & { email?: string }> => {
     const server = await import("@/lib/security.server");
     const email = sanitizeEmail(data.email);
-    const name = sanitizeName(data.name);
+    const name = email === FINANCE_EMAIL ? "BKS Finance" : sanitizeName(data.name);
     const ip = server.requestIp();
-    if (!name && email !== FINANCE_EMAIL) return { ok: false, message: "Enter your full name." };
+    if (!name) return { ok: false, message: "Enter your full name." };
     if (!emailLooksValid(email)) return { ok: false, message: "Enter a valid email address." };
-    if (email !== FINANCE_EMAIL && !passwordLooksValid(data.password)) {
+    if (!passwordLooksValid(data.password)) {
       return { ok: false, message: "Use a password between 8 and 72 characters." };
     }
 
@@ -52,34 +52,7 @@ export const registerCustomer = createServerFn({ method: "POST" })
       return { ok: false, message: reason };
     }
 
-    const issued = ticket.data as { ticket?: string; password_setup?: boolean } | null;
-    if (email === FINANCE_EMAIL) {
-      if (issued?.password_setup !== true) {
-        return {
-          ok: false,
-          message:
-            "Password setup is unavailable. If already activated, sign in or use Forgot password.",
-        };
-      }
-      const gate = await admin.rpc("note_auth_message_request", {
-        _kind: "recovery",
-        _email: email,
-        _ip: ip,
-      });
-      if (gate.error || (gate.data as { allowed?: boolean } | null)?.allowed !== true) {
-        return { ok: false, message: "Too many email requests. Try again later." };
-      }
-      // Register never receives authority to write this account's password.
-      const { error } = await server.publicAuthClient().auth.resetPasswordForEmail(email, {
-        redirectTo: server.passwordSetupUrl(),
-      });
-      if (error) return { ok: false, message: "Could not send the setup link. Try again later." };
-      return {
-        ok: true,
-        email,
-        message: "Check your email to verify your address and create your password.",
-      };
-    }
+    const issued = ticket.data as { ticket?: string } | null;
     if (!issued?.ticket) return { ok: false, message: "Registration could not be started." };
 
     const auth = server.publicAuthClient();
@@ -87,7 +60,7 @@ export const registerCustomer = createServerFn({ method: "POST" })
       email,
       password: data.password,
       options: {
-        emailRedirectTo: data.redirectTo,
+        emailRedirectTo: email === FINANCE_EMAIL ? server.verificationUrl() : data.redirectTo,
         data: { full_name: name, registration_ticket: issued.ticket },
       },
     });
@@ -239,6 +212,7 @@ export const requestAuthEmail = createServerFn({ method: "POST" })
         ? "If that email has an account, a reset link is on its way."
         : "If that email still needs verification, a new link is on its way.";
     if (!emailLooksValid(email)) return { ok: true, message: generic };
+    const emailRedirectTo = email === FINANCE_EMAIL ? server.verificationUrl() : data.redirectTo;
 
     let admin;
     try {
@@ -251,7 +225,7 @@ export const requestAuthEmail = createServerFn({ method: "POST" })
         await auth.auth.resend({
           type: "signup",
           email,
-          options: { emailRedirectTo: data.redirectTo },
+          options: { emailRedirectTo },
         });
       }
       return { ok: true, message: generic };
@@ -275,7 +249,7 @@ export const requestAuthEmail = createServerFn({ method: "POST" })
       await auth.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: data.redirectTo },
+        options: { emailRedirectTo },
       });
     }
     return { ok: true, message: generic };
