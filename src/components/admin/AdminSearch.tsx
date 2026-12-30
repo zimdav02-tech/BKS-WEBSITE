@@ -44,8 +44,8 @@ async function loadRows(pattern: string): Promise<{ rows: SearchRows; error: str
     rows: {
       bookings: bookings.data ?? [],
       customers: customers.data ?? [],
-      vehicles: vehicles.data ?? [],
-      apartments: apartments.data ?? [],
+      vehicles: (vehicles.data ?? []).flatMap((row) => row.id ? [{ ...row, id: row.id }] : []),
+      apartments: (apartments.data ?? []).flatMap((row) => row.id ? [{ ...row, id: row.id }] : []),
       payments: payments.data ?? [],
     },
   };

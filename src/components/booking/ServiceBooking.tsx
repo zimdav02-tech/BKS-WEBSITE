@@ -145,7 +145,7 @@ function BookingFields({
         .eq("is_active", true)
         .order("name");
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []).flatMap((row) => row.id ? [{ ...row, id: row.id }] : []);
     },
   });
   const fleet = usePublicFleet();

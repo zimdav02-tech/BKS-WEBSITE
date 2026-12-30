@@ -61,7 +61,7 @@ export function useAdminTransfers(roles: readonly AppRole[] | null) {
       if (transferResult.error) throw transferResult.error;
       const transfers = (transferResult.data ?? []) as TransferRow[];
       const bookingIds = [...new Set(transfers.map((row) => row.booking_id))];
-      const userIds = [...new Set(transfers.map((row) => row.user_id))];
+      const userIds = [...new Set(transfers.flatMap((row) => row.user_id ? [row.user_id] : []))];
       const transferIds = transfers.map((row) => row.id);
 
       const [bookings, services, assignments, vehicles, driverRoles] = await Promise.all([
@@ -118,7 +118,7 @@ export function useAdminTransfers(roles: readonly AppRole[] | null) {
         ...new Set([
           ...userIds,
           ...driverIds,
-          ...(assignments.data ?? []).map((row) => row.assignee_id),
+          ...(assignments.data ?? []).flatMap((row) => row.assignee_id ? [row.assignee_id] : []),
         ]),
       ];
       const profiles = profileIds.length
@@ -167,7 +167,7 @@ export function useAdminTransfers(roles: readonly AppRole[] | null) {
         transfers: transfers.map((transfer) => ({
           transfer,
           booking: bookingMap.get(transfer.booking_id) ?? null,
-          customer: profileMap.get(transfer.user_id) ?? null,
+          customer: transfer.user_id ? (profileMap.get(transfer.user_id) ?? null) : null,
           vehicle: transfer.vehicle_id ? (vehicleMap.get(transfer.vehicle_id) ?? null) : null,
           service: serviceMap.get(transfer.booking_id) ?? null,
           paymentStatus: paymentMap.get(transfer.booking_id) ?? null,

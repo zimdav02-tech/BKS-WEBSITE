@@ -6,3 +6,6 @@
 - [x] Verify 32 tests, clean app checks, the signed-in cargo create/confirm/shipment/tracking/delete flow, and the transfer admin screen.
 - [ ] Finish access rules and signed photo links for the private apartment and vehicle photo buckets.
 - [ ] Apply customer booking idempotency — waiting for the missing SQL file from the user.
+
+- [x] Apply uploaded verified Finance access migration and its pending dependencies, preserving the retired reservation table.
+- [ ] Verify Finance access regression checks and clear preview type errors.

@@ -52,13 +52,13 @@ export function usePublicFleet() {
       const columns =
         "id, name, registration, category, make, model, year, images, daily_rate, hourly_rate, seats, transmission, fuel_type, status, is_active";
       const listed = await supabase.from("vehicle_listings").select(columns).order("name");
-      if (!listed.error) return listed.data ?? [];
+      if (!listed.error) return (listed.data ?? []).flatMap((row) => row.id ? [{ ...row, id: row.id }] : []);
       if (!/PGRST205|schema cache|Could not find the table/i.test(listed.error.message)) {
         throw listed.error;
       }
       const fallback = await supabase.from("vehicles").select(columns).order("name");
       if (fallback.error) throw fallback.error;
-      return fallback.data ?? [];
+      return (fallback.data ?? []).flatMap((row) => row.id ? [{ ...row, id: row.id }] : []);
     },
   });
 }

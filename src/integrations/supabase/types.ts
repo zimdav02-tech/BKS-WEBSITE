@@ -279,7 +279,7 @@ export type Database = {
       }
       booking_notes: {
         Row: {
-          author_id: string
+          author_id: string | null
           body: string
           booking_id: string
           created_at: string
@@ -287,14 +287,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          author_id: string
+          author_id?: string | null
           body: string
           booking_id: string
           created_at?: string
           id?: string
         }
         Update: {
-          author_id?: string
+          author_id?: string | null
           body?: string
           booking_id?: string
           created_at?: string
@@ -772,6 +772,34 @@ export type Database = {
           department?: Database["public"]["Enums"]["staff_department"]
           label?: string
           summary?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      designated_finance_seed: {
+        Row: {
+          activated_at: string | null
+          created_at: string
+          email: string
+          password_claimed_at: string | null
+          profile_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string | null
+          created_at?: string
+          email: string
+          password_claimed_at?: string | null
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          activated_at?: string | null
+          created_at?: string
+          email?: string
+          password_claimed_at?: string | null
+          profile_id?: string
           updated_at?: string
         }
         Relationships: []
@@ -2008,7 +2036,7 @@ export type Database = {
       }
       work_assignments: {
         Row: {
-          assignee_id: string
+          assignee_id: string | null
           booking_id: string
           booking_service_id: string | null
           created_at: string
@@ -2020,7 +2048,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          assignee_id: string
+          assignee_id?: string | null
           booking_id: string
           booking_service_id?: string | null
           created_at?: string
@@ -2031,7 +2059,7 @@ export type Database = {
           transfer_id?: string | null
         }
         Update: {
-          assignee_id?: string
+          assignee_id?: string | null
           booking_id?: string
           booking_service_id?: string | null
           created_at?: string
@@ -2481,6 +2509,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["app_role"][]
       }
       deactivate_announcement: { Args: { _id: string }; Returns: undefined }
+      designated_finance_email: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       email_domain: { Args: { address: string }; Returns: string }
       employment_blocks_staff: { Args: { _user_id: string }; Returns: boolean }
       ensure_designated_super_admin: {
@@ -2689,10 +2721,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      grant_designated_finance_admin: {
-        Args: { _user_id: string }
-        Returns: undefined
-      }
       grant_designated_super_admin: {
         Args: { _user_id: string }
         Returns: undefined
@@ -2722,8 +2750,10 @@ export type Database = {
       }
       is_console_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_customer_record: { Args: { _user_id: string }; Returns: boolean }
+      is_directory_account: { Args: { _user_id: string }; Returns: boolean }
       is_disposable_email: { Args: { address: string }; Returns: boolean }
       is_finance_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_protected_account: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       issue_registration_ticket: {

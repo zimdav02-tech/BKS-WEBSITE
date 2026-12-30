@@ -345,10 +345,10 @@ export function ExecutiveDashboard() {
     const activeCustomers = peopleNow.filter((person) => person.status === "active");
     const bookingCounts = new Map<string, number>();
     for (const row of bookingRows)
-      bookingCounts.set(row.user_id, (bookingCounts.get(row.user_id) ?? 0) + 1);
+      if (row.user_id) bookingCounts.set(row.user_id, (bookingCounts.get(row.user_id) ?? 0) + 1);
     const returning = new Set(
       bookingsNow
-        .filter((row) => (bookingCounts.get(row.user_id) ?? 0) > 1)
+        .filter((row) => row.user_id !== null && (bookingCounts.get(row.user_id) ?? 0) > 1)
         .map((row) => row.user_id),
     );
 

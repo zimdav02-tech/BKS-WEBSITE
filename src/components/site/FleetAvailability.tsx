@@ -72,7 +72,7 @@ export function FleetAvailability() {
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((vehicle) => {
-            const availability = publicAvailability(vehicle.status);
+            const availability = publicAvailability(vehicle.status ?? "unavailable");
             const model = vehicleModelLine(vehicle);
             return (
               <article

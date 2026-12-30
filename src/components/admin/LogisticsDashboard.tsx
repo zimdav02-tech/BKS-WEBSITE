@@ -884,7 +884,7 @@ function CargoDetail({
               return;
             }
             void onSave({
-              customerId: row.order.user_id,
+              customerId: row.order.user_id ?? "",
               description,
               category,
               packages: count,

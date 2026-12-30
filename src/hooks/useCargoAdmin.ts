@@ -139,7 +139,7 @@ export function useCargoAdmin(roles: readonly AppRole[] | null) {
       }
 
       const profileMap = new Map((profiles.data ?? []).map((row) => [row.id, row]));
-      const vehicleMap = new Map((vehicles.data ?? []).map((row) => [row.id, row]));
+      const vehicleMap = new Map((vehicles.data ?? []).flatMap((row) => row.id && row.name ? [[row.id, { ...row, id: row.id, name: row.name }] as const] : []));
       const shipmentMap = new Map(shipments.map((row) => [row.cargo_order_id, row]));
       const paymentByBooking = new Map<string, typeof payments>();
       for (const payment of payments) {
@@ -157,7 +157,7 @@ export function useCargoAdmin(roles: readonly AppRole[] | null) {
         return {
           order,
           shipment,
-          customer: profileMap.get(order.user_id) ?? null,
+          customer: order.user_id ? (profileMap.get(order.user_id) ?? null) : null,
           creator: order.created_by ? (profileMap.get(order.created_by) ?? null) : null,
           driver: shipment?.driver_id ? (profileMap.get(shipment.driver_id) ?? null) : null,
           vehicle: shipment?.vehicle_id ? (vehicleMap.get(shipment.vehicle_id) ?? null) : null,
@@ -172,7 +172,7 @@ export function useCargoAdmin(roles: readonly AppRole[] | null) {
         requests: requests.error ? [] : (requests.data ?? []),
         services: services.error ? [] : (services.data ?? []),
         drivers: driverProfiles.error ? [] : (driverProfiles.data ?? []),
-        vehicles: fleet.data ?? [],
+        vehicles: (fleet.data ?? []).flatMap((row) => row.id && row.name ? [{ ...row, id: row.id, name: row.name }] : []),
       };
     },
   });

@@ -313,7 +313,7 @@ export function BookingsDashboard() {
 
   const customers = useMemo(() => {
     const map = new Map<string, string>();
-    for (const row of rows) map.set(row.user_id, customerName(row));
+    for (const row of rows) if (row.user_id) map.set(row.user_id, customerName(row));
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [rows]);
 
@@ -905,7 +905,7 @@ function BookingDetail({
         supabase
           .from("activity_events")
           .select("*")
-          .eq("user_id", booking.user_id)
+          .eq("user_id", booking.user_id ?? "00000000-0000-0000-0000-000000000000")
           .order("created_at", { ascending: false })
           .limit(40),
         supabase

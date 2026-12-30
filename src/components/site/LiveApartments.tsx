@@ -15,7 +15,7 @@ const LABELS: Record<ApartmentAvailability, string> = {
 };
 
 function fallbackStatus(apartment: {
-  is_active: boolean;
+  is_active: boolean | null;
   hold_reason?: string | null;
 }): ApartmentAvailability {
   if (apartment.is_active) return "available";
@@ -39,7 +39,7 @@ export function LiveApartments() {
         ? await supabase.from("apartments").select(columns).order("name")
         : listed;
       if (rows.error) throw rows.error;
-      const apartments = rows.data ?? [];
+      const apartments = (rows.data ?? []).flatMap((row) => row.id ? [{ ...row, id: row.id }] : []);
       const status = await supabase.rpc("apartment_day_status", { on_date: today });
       const map = new Map(
         (status.data ?? []).map((row) => [row.apartment_id, row.status as ApartmentAvailability]),

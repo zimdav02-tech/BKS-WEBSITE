@@ -274,6 +274,13 @@
       "when": 1798631992798,
       "tag": "0038_finance_verified_access",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798633319147,
+      "tag": "0039_apply_verified_finance_dependencies",
+      "breakpoints": true
     }
   ]
 }

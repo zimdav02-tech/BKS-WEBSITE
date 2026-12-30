@@ -101,7 +101,7 @@ export function SupportDashboard() {
       if (assignment === "mine" && row.assigned_to !== query.data?.me) return false;
       if (assignment === "unassigned" && row.assigned_to) return false;
       if (!term) return true;
-      const person = query.data?.people.get(row.user_id);
+      const person = row.user_id ? query.data?.people.get(row.user_id) : undefined;
       return [
         row.reference,
         row.subject,
@@ -609,7 +609,7 @@ function TicketDetail({
   ticket: SupportTicket;
   messages: {
     id: string;
-    sender_id: string;
+    sender_id: string | null;
     body: string | null;
     is_internal: boolean;
     attachment_name: string | null;

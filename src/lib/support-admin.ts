@@ -92,7 +92,7 @@ export function countSupport(
     category: string;
     assigned_to: string | null;
     due_at: string | null;
-    user_id: string;
+    user_id: string | null;
     last_public_sender: string | null;
   }[],
   staffId: string | null,

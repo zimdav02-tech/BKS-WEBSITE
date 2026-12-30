@@ -43,14 +43,14 @@ export function useAdminBookings() {
         .order("created_at", { ascending: false });
       if (error) throw error;
       const rows = (data ?? []) as AdminBooking[];
-      const ids = [...new Set(rows.map((r) => r.user_id))];
+      const ids = [...new Set(rows.flatMap((r) => r.user_id ? [r.user_id] : []))];
       if (ids.length) {
         const { data: people } = await supabase
           .from("profiles")
           .select("id, full_name, email, phone")
           .in("id", ids);
         const map = new Map((people ?? []).map((p) => [p.id, p]));
-        for (const row of rows) row.profiles = (map.get(row.user_id) as never) ?? null;
+        for (const row of rows) row.profiles = (row.user_id ? (map.get(row.user_id) as never) : null) ?? null;
       }
       return rows;
     },

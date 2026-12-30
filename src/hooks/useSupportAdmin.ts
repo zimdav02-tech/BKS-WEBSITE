@@ -73,7 +73,7 @@ export function useSupportCenter(roles: AppRole[] | null) {
       failure(requests.error, "Service requests could not be loaded");
 
       const people = new Map((profiles.data ?? []).map((person) => [person.id, person]));
-      const lastSender = new Map<string, string>();
+      const lastSender = new Map<string, string | null>();
       for (const message of messages.data ?? []) {
         if (!message.is_internal) lastSender.set(message.conversation_id, message.sender_id);
       }
