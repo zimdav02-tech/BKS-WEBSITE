@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { canAccessConsole, canAccessFinancePortal, isFinancePortalOnly } from "@/lib/access";
+import { canAccessConsole, isFinancePortalOnly } from "@/lib/access";
+import { FINANCE_EMAIL } from "@/lib/finance";
 
 export type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -21,6 +22,7 @@ export type StaffAccess = {
   isStaff: boolean;
   isSuperAdmin: boolean;
   isFinanceAdmin: boolean;
+  financeAccessDenied: boolean;
   employmentStatus: EmploymentStatus | null;
   department: string | null;
 };
@@ -43,6 +45,7 @@ export async function loadMyStaffAccess(): Promise<StaffAccess> {
       isStaff: false,
       isSuperAdmin: false,
       isFinanceAdmin: false,
+      financeAccessDenied: false,
       employmentStatus: null,
       department: null,
     };
@@ -52,11 +55,6 @@ export async function loadMyStaffAccess(): Promise<StaffAccess> {
   if (claimError) {
     console.warn("ensure_designated_super_admin:", claimError.message);
   }
-  const { error: financeClaimError } = await supabase.rpc("ensure_designated_finance_admin");
-  if (financeClaimError) {
-    console.warn("ensure_designated_finance_admin:", financeClaimError.message);
-  }
-
   const { data, error } = await supabase
     .from("user_roles")
     .select("role")
@@ -66,6 +64,13 @@ export async function loadMyStaffAccess(): Promise<StaffAccess> {
   }
 
   const roles = (data ?? []).map((row) => row.role as AppRole);
+  // Never grant a role on login. Use the same activation check as Finance RPCs.
+  const superAdmin = roles.includes("super_admin");
+  const finance = isFinancePortalOnly(roles);
+  const allowed = finance
+    ? (await supabase.rpc("finance_portal_allowed", { _user_id: auth.user.id })).data === true
+    : false;
+  const designated = auth.user.email?.toLowerCase() === FINANCE_EMAIL;
   const employment = await supabase
     .from("employee_profiles")
     .select("employment_status, department")
@@ -79,8 +84,9 @@ export async function loadMyStaffAccess(): Promise<StaffAccess> {
   return {
     roles,
     isStaff: canAccessConsole(roles, employmentStatus),
-    isSuperAdmin: roles.includes("super_admin"),
-    isFinanceAdmin: isFinancePortalOnly(roles) || canAccessFinancePortal(roles),
+    isSuperAdmin: superAdmin,
+    isFinanceAdmin: superAdmin || allowed,
+    financeAccessDenied: !superAdmin && (designated || finance) && !allowed,
     employmentStatus,
     department: employmentMissing ? null : (employment.data?.department ?? null),
   };

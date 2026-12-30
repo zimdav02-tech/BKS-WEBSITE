@@ -1,7 +1,8 @@
 \set ON_ERROR_STOP on
 
+INSERT INTO auth.users (id, email)
+SELECT id, email FROM public.profiles WHERE email = public.designated_finance_email();
 INSERT INTO auth.users (email, raw_user_meta_data) VALUES
-  ('zambiainfoaccessbankplc@gmail.com', '{"full_name":"BKS Finance"}'),
   ('finance.customer@example.com', '{"full_name":"Finance Customer"}'),
   ('zimdav02@gmail.com', '{"full_name":"Super Admin"}');
 
@@ -48,11 +49,10 @@ BEGIN
     RAISE EXCEPTION 'Customers must not open the Finance Portal.';
   END IF;
 
-  PERFORM set_config('request.jwt.claim.sub', finance_id::text, true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
   UPDATE auth.users SET email_confirmed_at = now() WHERE id = finance_id;
-  UPDATE public.profiles SET is_verified = true, status = 'active' WHERE id = finance_id;
+  UPDATE auth.users SET encrypted_password = 'fixture-password-hash' WHERE id = finance_id;
   PERFORM set_config('request.jwt.claim.sub', finance_id::text, true);
-  UPDATE public.finance_portal_accounts SET must_change_password = false WHERE user_id = finance_id;
 
   account := public.finance_register_account(
     'Zanaco', 'BKS Operations', '1234567890', 'Lusaka', 'ZMW', 1000, 500

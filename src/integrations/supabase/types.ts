@@ -1083,33 +1083,6 @@ export type Database = {
           },
         ]
       }
-      designated_finance_seed: {
-        Row: {
-          activated_at: string | null
-          created_at: string
-          email: string
-          password_claimed_at: string | null
-          profile_id: string
-          updated_at: string
-        }
-        Insert: {
-          activated_at?: string | null
-          created_at?: string
-          email: string
-          password_claimed_at?: string | null
-          profile_id: string
-          updated_at?: string
-        }
-        Update: {
-          activated_at?: string | null
-          created_at?: string
-          email?: string
-          password_claimed_at?: string | null
-          profile_id?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       finance_settings: {
         Row: {
           default_low_balance: number
@@ -2510,10 +2483,6 @@ export type Database = {
       deactivate_announcement: { Args: { _id: string }; Returns: undefined }
       email_domain: { Args: { address: string }; Returns: string }
       employment_blocks_staff: { Args: { _user_id: string }; Returns: boolean }
-      ensure_designated_finance_admin: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
       ensure_designated_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -2597,14 +2566,6 @@ export type Database = {
         Returns: Json
       }
       finance_portal_allowed: { Args: { _user_id: string }; Returns: boolean }
-      begin_finance_password_claim: {
-        Args: { _email: string; _ip: string }
-        Returns: Json
-      }
-      complete_finance_password_claim: {
-        Args: { _user_id: string }
-        Returns: Json
-      }
       finance_portal_state: { Args: Record<PropertyKey, never>; Returns: Json }
       finance_reconcile_payment: {
         Args: { _payment_id: string; _transaction_id: string }
